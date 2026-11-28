@@ -12,10 +12,7 @@ import CameraInput from './components/CameraInput';
 import TextInput from './components/TextInput';
 import type { ItemDetails } from './types/item';
 
-type AddItemWizardSteps = Record<
-  WorkflowStep,
-  () => JSX.Element[]
->;
+type AddItemWizardSteps = Record<WorkflowStep, () => JSX.Element[]>;
 
 // Function to get components based on the current step
 export const useStepComponents = () => {
@@ -28,7 +25,7 @@ export const useStepComponents = () => {
   const user = useAuthStore((state) => state.user);
   const QRCode = useAddSequenceStore((state) => state.QRCode);
   const selectedCollection = useAddSequenceStore(
-    (state) => state.selectedCollection
+    (state) => state.selectedCollection,
   );
   const itemDetails: ItemDetails = {
     QRCode,
@@ -62,33 +59,43 @@ export const useStepComponents = () => {
         ? [<DropDownSelector />, <CardList userId={user.uid} />]
         : [<Login />],
     'scan-qr': () => [<QRScannerViewport />],
-    'choose-action': () => [<DropDownSelector />, <ActionTypeSelector />],
+    'choose-action': () => [<DropDownSelector />, <ActionTypeSelector />], //TODO: move choose-action after take-photo step, and add a "skip" option to take-photo step to go to choose-action step
 
     'take-photo': () => renderWizardInputStep(<CameraInput />),
 
     'edit-title': () =>
       renderWizardInputStep(
-        <TextInput field="title" rows={2} commitStep="review" />
+        <TextInput
+          field='title'
+          rows={2}
+          commitStep='review'
+        />,
       ),
 
     'edit-description': () =>
       renderWizardInputStep(
-        <TextInput field="description" rows={4} commitStep="set-price" />
+        <TextInput
+          field='description'
+          rows={4}
+          commitStep='set-price'
+        />,
       ),
 
     'set-price': () =>
       renderWizardInputStep(
         <PriceSlider
-          instructions="Select acceptable price minimum and maximum."
+          instructions='Select acceptable price minimum and maximum.'
           min={0}
           max={500}
           step={5}
-        />
+        />,
       ),
 
-    'review': () => [renderItemPreview()],
+    review: () => [renderItemPreview()],
   };
 
   // Return the components for the current step, or an empty array if no match
-  return addItemWizardSteps[currentStep] ? addItemWizardSteps[currentStep]() : [];
+  return addItemWizardSteps[currentStep]
+    ? addItemWizardSteps[currentStep]()
+    : [];
 };

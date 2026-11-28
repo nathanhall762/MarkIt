@@ -1,8 +1,8 @@
 export const workflowOrder = [
   'select-collection',
   'scan-qr',
-  'choose-action',
   'take-photo',
+  'choose-action',
   'edit-title',
   'edit-description',
   'set-price',

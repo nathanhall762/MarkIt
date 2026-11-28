@@ -75,10 +75,27 @@ const QrReader = () => {
 
   useEffect(() => {
     if (scannedResult !== "") {
-      alert(scannedResult); //returning undefined
-      const ItemID = scannedResult?.split("app/")[1];
-      setQRCode(ItemID);
-      setQrOn(false);
+      let itemId = scannedResult.trim();
+
+      try {
+        const scannedUrl = new URL(itemId);
+        itemId =
+          scannedUrl.searchParams.get('qrCode') ||
+          scannedUrl.searchParams.get('') ||
+          scannedUrl.pathname.split('/').filter(Boolean).pop() ||
+          '';
+      } catch {
+        // The scanner may return the item ID directly instead of a URL.
+      }
+
+      if (/^[0-9a-f]{6}$/i.test(itemId)) {
+        setQRCode(itemId.toLowerCase());
+        setQrOn(false);
+        scanner.current?.stop();
+      } else {
+        setScannedResult('');
+        alert('That QR code does not contain a valid MarkIt item ID.');
+      }
     }
   }, [scannedResult]);
 

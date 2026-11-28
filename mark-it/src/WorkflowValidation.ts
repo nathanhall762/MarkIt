@@ -48,7 +48,7 @@ export function canAdvanceWorkflow(
       return Boolean(selectedCollection && QRCode && actionType);
 
     case 'take-photo':
-      return Boolean(selectedCollection && QRCode && actionType && photo1);
+      return Boolean(selectedCollection && QRCode && photo1);
 
     case 'edit-title':
       return Boolean(

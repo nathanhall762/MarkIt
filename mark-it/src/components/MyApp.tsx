@@ -125,13 +125,13 @@ const MyApp: React.FC = () => {
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-[7.5vh] z-30 h-[15vh]"
+        className="pointer-events-none absolute inset-x-0 top-[7.5vh] z-30 h-[15vh]"
         style={{
           background:
             'linear-gradient(to bottom, var(--page-background) 0%, transparent 100%)',
         }}
       />
-      <div id="WorkflowContainer" className='flex items-center h-full flex-col relative justify-top align-top overflow-clip'>
+      <div id="WorkflowContainer" className='flex w-full items-center h-full flex-col relative justify-top align-top overflow-clip'>
         {/* Workflow elements are configured in StepConfiguration rather than
     hardcoded into the app shell. */}
         {stepComponents.map((Component, index) => (
@@ -146,7 +146,7 @@ const MyApp: React.FC = () => {
       <Nav />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[25vh]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[25vh]"
         style={{
           background:
             'linear-gradient(to bottom, transparent 0%, var(--page-background) 100%)',
