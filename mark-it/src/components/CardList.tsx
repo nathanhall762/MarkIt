@@ -3,7 +3,7 @@ import { firebaseApp, db } from '../firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import ItemCard from './ItemCard';
 import ListItem from './ListItem';
-import useAddSequenceStore from '../ZustandStore';
+import useItemBuilderStore from '../StateStore';
 import type { Item } from '../types/item.ts';
 // Optionally, if `CardList` needs props like `userId` and `collectionId`, define an interface for them
 interface CardListProps {
@@ -13,16 +13,16 @@ interface CardListProps {
 const CardList: React.FC<CardListProps> = ({ userId }) => {
   const [items, setItems] = useState<Item[]>([]);
   const [isListView, setIsListView] = useState(false);
-  const selectedCollection = useAddSequenceStore(
+  const selectedCollection = useItemBuilderStore(
     (state) => state.selectedCollection
   );
   const collectionId = selectedCollection;
-  const fetchFlag = useAddSequenceStore((state) => state.fetchFlag);
-  const setItemPageVisible = useAddSequenceStore(
+  const fetchFlag = useItemBuilderStore((state) => state.fetchFlag);
+  const setItemPageVisible = useItemBuilderStore(
     (state) => state.setItemPageVisible
   );
-  const setItemID = useAddSequenceStore((state) => state.setItemID);
-  const itemID = useAddSequenceStore((state) => state.itemID);
+  const setItemID = useItemBuilderStore((state) => state.setItemID);
+  const itemID = useItemBuilderStore((state) => state.itemID);
 
   const fetchItems = async () => {
     try {

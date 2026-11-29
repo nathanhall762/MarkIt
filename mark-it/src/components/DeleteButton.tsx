@@ -3,7 +3,7 @@ import React from 'react';
 import { db } from '../firebase'; // Import your Firebase config
 import { doc, deleteDoc } from 'firebase/firestore';
 import { Icon } from '@iconify/react';
-import useAddSequenceStore from '../ZustandStore';
+import useItemBuilderStore from '../StateStore';
 
 interface DeleteButtonProps {
   itemId: string; // ID of the item to delete
@@ -12,11 +12,11 @@ interface DeleteButtonProps {
 }
 
 const DeleteButton: React.FC<DeleteButtonProps> = ({ itemId, collectionId, userId }) => {
-const setSelectedCollection = useAddSequenceStore((state) => state.setSelectedCollection);
+const setSelectedCollection = useItemBuilderStore((state) => state.setSelectedCollection);
   const handleDelete = async () => {
     try {
       await deleteDoc(doc(db, `users/${userId}/Collections/${collectionId}/Items`, itemId));
-	  useAddSequenceStore.getState().toggleFetchFlag();
+	  useItemBuilderStore.getState().toggleFetchFlag();
       alert("Item deleted successfully.");
 	  
     } catch (error) {

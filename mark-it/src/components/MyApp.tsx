@@ -1,38 +1,38 @@
 import Nav from './Nav';
-import { useStepComponents } from '../StepConfiguration';
+import { useItemBuilderStepComponents } from '../ItemBuilderConfiguration';
 import React, { useEffect, useRef } from 'react';
-import useAddSequenceStore, { useAuthStore } from '../ZustandStore';
+import useItemBuilderStore, { useAuthStore } from '../StateStore';
 import ItemPageContainer from './ItemPageContainer';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
 
 const MyApp: React.FC = () => {
-  const stepComponents = useStepComponents();
-  const currentStep = useAddSequenceStore((state) => state.currentStep);
-  const setCurrentStep = useAddSequenceStore((state) => state.setCurrentStep);
-  const dumpWorkingItem = useAddSequenceStore(
+  const stepComponents = useItemBuilderStepComponents();
+  const currentStep = useItemBuilderStore((state) => state.currentStep);
+  const setCurrentStep = useItemBuilderStore((state) => state.setCurrentStep);
+  const dumpWorkingItem = useItemBuilderStore(
     (state) => state.dumpWorkingItem
   );
-  const titlePreview = useAddSequenceStore((state) => state.titlePreview);
-  const setTitle = useAddSequenceStore((state) => state.setTitle);
-  const descriptionPreview = useAddSequenceStore(
+  const titlePreview = useItemBuilderStore((state) => state.titlePreview);
+  const setTitle = useItemBuilderStore((state) => state.setTitle);
+  const descriptionPreview = useItemBuilderStore(
     (state) => state.descriptionPreview
   );
-  const setDescription = useAddSequenceStore(
+  const setDescription = useItemBuilderStore(
     (state) => state.setDescription
   );
   const previousStepRef = useRef<typeof currentStep | null>(null);
-  const setQRCode = useAddSequenceStore((state) => state.setQRCode);
-  const itemPageVisible = useAddSequenceStore((state) => state.itemPageVisible);
-  const setItemPageVisible = useAddSequenceStore(
+  const setQRCode = useItemBuilderStore((state) => state.setQRCode);
+  const itemPageVisible = useItemBuilderStore((state) => state.itemPageVisible);
+  const setItemPageVisible = useItemBuilderStore(
     (state) => state.setItemPageVisible
   );
   const user = useAuthStore((state) => state.user);
-  const setItemID = useAddSequenceStore((state) => state.setItemID);
+  const setItemID = useItemBuilderStore((state) => state.setItemID);
 
   // Handle QR codes supplied through URLs, either opening an existing item
-  // or starting the add-item workflow for a new one.
+  // or starting the Item Builder flow for a new one.
   useEffect(() => {
     const queryParams = new URLSearchParams(window.location.search);
     const qrCode = queryParams.get('qrCode');
@@ -68,7 +68,7 @@ const MyApp: React.FC = () => {
               }
             }
           } else {
-            // New QR code: require authentication before starting the add-item workflow.
+            // New QR code: require authentication before starting the Item Builder flow.
             console.log('DB miss!');
 
             if (!user) {
@@ -89,7 +89,7 @@ const MyApp: React.FC = () => {
 
 
   // Run step-specific side effects only when entering a different step.
-  // Run side effects only when entering a different workflow step.
+  // Run side effects only when entering a different Item Builder step.
   useEffect(() => {
     if (previousStepRef.current === currentStep) return;
 
@@ -131,8 +131,8 @@ const MyApp: React.FC = () => {
             'linear-gradient(to bottom, var(--page-background) 0%, transparent 100%)',
         }}
       />
-      <div id="WorkflowContainer" className='flex w-full items-center h-full flex-col relative justify-top align-top overflow-clip'>
-        {/* Workflow elements are configured in StepConfiguration rather than
+      <div id="ItemBuilderContainer" className='flex w-full items-center h-full flex-col relative justify-top align-top overflow-clip'>
+        {/* Item Builder elements are configured in ItemBuilderConfiguration rather than
     hardcoded into the app shell. */}
         {stepComponents.map((Component, index) => (
           <React.Fragment key={index}>{Component}</React.Fragment>
@@ -140,7 +140,7 @@ const MyApp: React.FC = () => {
 
       </div>
 
-      {/* The item detail page is shown separately from the workflow steps. */}
+      {/* The item detail page is shown separately from the Item Builder steps. */}
       {itemPageVisible && <ItemPageContainer />}
 
       <Nav />

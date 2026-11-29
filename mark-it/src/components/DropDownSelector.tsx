@@ -1,23 +1,23 @@
 import { useEffect, useState, useRef } from 'react';
 import { Icon } from '@iconify/react';
-import useAddSequenceStore, {
+import useItemBuilderStore, {
   getUserCollections,
   useAuthStore,
-} from '../ZustandStore';
-import type { Collection } from '../ZustandStore';
+} from '../StateStore';
+import type { Collection } from '../StateStore';
 import { addDoc, collection } from 'firebase/firestore';
 import { db } from '../firebase';
 import { ref } from 'firebase/storage';
 
 const DropdownSelector = () => {
   const user = useAuthStore((state) => state.user);
-  const initializeCollections = useAddSequenceStore(
+  const initializeCollections = useItemBuilderStore(
     (state) => state.initializeCollections
   );
-  const setSelectedCollection = useAddSequenceStore(
+  const setSelectedCollection = useItemBuilderStore(
     (state) => state.setSelectedCollection
   );
-  const selectedCollection = useAddSequenceStore(
+  const selectedCollection = useItemBuilderStore(
     (state) => state.selectedCollection
   );
   const [collections, setCollections] = useState<Collection[]>([]);

@@ -1,33 +1,33 @@
 
 import { Icon } from '@iconify/react';
-import useAddSequenceStore, { useAuthStore } from '../ZustandStore';
-import useWorkingItemSubmit from '../WorkingItemSubmit';
-import { getNextStep } from '../WorkflowSteps';
-import { canAdvanceWorkflow } from '../WorkflowValidation';
+import useItemBuilderStore, { useAuthStore } from '../StateStore';
+import useItemBuilderSubmit from '../ItemBuilderSubmit';
+import { getNextItemBuilderStep } from '../ItemBuilderSteps';
+import { canAdvanceItemBuilder } from '../ItemBuilderValidation';
 
 export default function RNavButton(): React.ReactElement | null {
-    const currentStep = useAddSequenceStore((state) => state.currentStep);
-    const setCurrentStep = useAddSequenceStore((state) => state.setCurrentStep);
-    const submitWorkingItem = useWorkingItemSubmit();
+    const currentStep = useItemBuilderStore((state) => state.currentStep);
+    const setCurrentStep = useItemBuilderStore((state) => state.setCurrentStep);
+    const submitItemBuilder = useItemBuilderSubmit();
 
 
-    const selectedCollection = useAddSequenceStore(
+    const selectedCollection = useItemBuilderStore(
         (state) => state.selectedCollection
     );
-    const QRCode = useAddSequenceStore((state) => state.QRCode);
-    const actionType = useAddSequenceStore((state) => state.actionType);
-    const photo1 = useAddSequenceStore((state) => state.photo1);
-    const title = useAddSequenceStore((state) => state.title);
-    const titlePreview = useAddSequenceStore((state) => state.titlePreview);
-    const description = useAddSequenceStore((state) => state.description);
-    const descriptionPreview = useAddSequenceStore(
+    const QRCode = useItemBuilderStore((state) => state.QRCode);
+    const actionType = useItemBuilderStore((state) => state.actionType);
+    const photo1 = useItemBuilderStore((state) => state.photo1);
+    const title = useItemBuilderStore((state) => state.title);
+    const titlePreview = useItemBuilderStore((state) => state.titlePreview);
+    const description = useItemBuilderStore((state) => state.description);
+    const descriptionPreview = useItemBuilderStore(
         (state) => state.descriptionPreview
     );
-    const priceRange = useAddSequenceStore((state) => state.priceRange);
+    const priceRange = useItemBuilderStore((state) => state.priceRange);
 
     const user = useAuthStore((state) => state.user);
 
-    const canAdvance = canAdvanceWorkflow({
+    const canAdvance = canAdvanceItemBuilder({
         currentStep,
         userId: user?.uid,
         selectedCollection,
@@ -45,11 +45,11 @@ export default function RNavButton(): React.ReactElement | null {
         if (!canAdvance) return;
 
         if (currentStep === 'review') {
-            submitWorkingItem();
+            submitItemBuilder();
             return;
         }
 
-        const nextStep = getNextStep(currentStep);
+        const nextStep = getNextItemBuilderStep(currentStep);
 
         if (nextStep) {
             setCurrentStep(nextStep);

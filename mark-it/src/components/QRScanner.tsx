@@ -6,7 +6,7 @@ import "./QrStyles.css";
 // Qr Scanner
 import QrScanner from "qr-scanner";
 import QrFrame from "/public/qr-frame.svg";
-import useAddSequenceStore from "../ZustandStore";
+import useItemBuilderStore from "../StateStore";
 
 const QrReader = () => {
   // QR States
@@ -18,7 +18,7 @@ const QrReader = () => {
   // Result
   const [scannedResult, setScannedResult] = useState<string>("");
 
-  const setQRCode = useAddSequenceStore((state) => state.setQRCode);
+  const setQRCode = useItemBuilderStore((state) => state.setQRCode);
 
   // Success
   const onScanSuccess = (result: QrScanner.ScanResult) => {

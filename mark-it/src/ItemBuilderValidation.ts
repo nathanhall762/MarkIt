@@ -1,8 +1,8 @@
 
-import type { WorkflowStep } from './WorkflowSteps';
+import type { ItemBuilderStep } from './ItemBuilderSteps';
 
-interface WorkflowValidationState {
-  currentStep: WorkflowStep;
+interface ItemBuilderValidationState {
+  currentStep: ItemBuilderStep;
   userId: string | undefined;
   selectedCollection: string;
   QRCode: string;
@@ -15,8 +15,8 @@ interface WorkflowValidationState {
   priceRange: number[];
 }
 
-export function canAdvanceWorkflow(
-  state: WorkflowValidationState
+export function canAdvanceItemBuilder(
+  state: ItemBuilderValidationState
 ): boolean {
   const {
     currentStep,

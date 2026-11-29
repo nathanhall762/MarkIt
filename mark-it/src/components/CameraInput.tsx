@@ -1,10 +1,10 @@
 
-import useAddSequenceStore from '../ZustandStore';
+import useItemBuilderStore from '../StateStore';
 
 const CameraInput: React.FC = () => {
-  const photo1 = useAddSequenceStore((state) => state.photo1);
-  const photo2 = useAddSequenceStore((state) => state.photo2);
-  const photo3 = useAddSequenceStore((state) => state.photo3);
+  const photo1 = useItemBuilderStore((state) => state.photo1);
+  const photo2 = useItemBuilderStore((state) => state.photo2);
+  const photo3 = useItemBuilderStore((state) => state.photo3);
 
   const photos = [photo1, photo2, photo3];
 

@@ -1,8 +1,8 @@
 import { firebaseApp } from '../firebase';
 import { useEffect, useState } from 'react';
 import { FirebaseError } from 'firebase/app';
-import { useAuthStore } from '../ZustandStore';
-import type { User } from '../ZustandStore';
+import { useAuthStore } from '../StateStore';
+import type { User } from '../StateStore';
 import Button from './Button';
 import { handleLogOut } from '../auth/logout';
 

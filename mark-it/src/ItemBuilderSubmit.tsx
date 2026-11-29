@@ -1,22 +1,22 @@
-import useAddSequenceStore, { useAuthStore } from './ZustandStore';
+import useItemBuilderStore, { useAuthStore } from './StateStore';
 import { firebaseApp } from './firebase';
-import { getFirestore, collection, doc, setDoc, addDoc } from 'firebase/firestore';
+import { getFirestore, doc, setDoc } from 'firebase/firestore';
 
 const db = getFirestore(firebaseApp);
 
-const useWorkingItemSubmit = () => {
+const useItemBuilderSubmit = () => {
   const user = useAuthStore((state) => state.user);
-  const QRCode = useAddSequenceStore((state) => state.QRCode);
-  const selectedCollection = useAddSequenceStore((state) => state.selectedCollection);
-  const actionType = useAddSequenceStore((state) => state.actionType);
-  const photo1 = useAddSequenceStore((state) => state.photo1);
+  const QRCode = useItemBuilderStore((state) => state.QRCode);
+  const selectedCollection = useItemBuilderStore((state) => state.selectedCollection);
+  const actionType = useItemBuilderStore((state) => state.actionType);
+  const photo1 = useItemBuilderStore((state) => state.photo1);
   // Assuming you have photo2 and photo3 states similar to photo1
-  const photo2 = useAddSequenceStore((state) => state.photo2);
-  const photo3 = useAddSequenceStore((state) => state.photo3);
-  const title = useAddSequenceStore((state) => state.title);
-  const description = useAddSequenceStore((state) => state.description);
-  const priceRange = useAddSequenceStore((state) => state.priceRange);
-  const setCurrentStep = useAddSequenceStore(
+  const photo2 = useItemBuilderStore((state) => state.photo2);
+  const photo3 = useItemBuilderStore((state) => state.photo3);
+  const title = useItemBuilderStore((state) => state.title);
+  const description = useItemBuilderStore((state) => state.description);
+  const priceRange = useItemBuilderStore((state) => state.priceRange);
+  const setCurrentStep = useItemBuilderStore(
     (state) => state.setCurrentStep
   );
 
@@ -63,4 +63,4 @@ const useWorkingItemSubmit = () => {
   return submit;
 };
 
-export default useWorkingItemSubmit;
+export default useItemBuilderSubmit;

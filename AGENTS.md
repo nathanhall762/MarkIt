@@ -1,32 +1,32 @@
-﻿# Repository guidance
+# Repository guidance
 
 ## Project layout
 
 - `mark-it/` is the MarkIt web application.
-- `qr-code-generator/` is a separate system function for creating printable labels. Keep its implementation and workflow separate from the app unless a task explicitly connects them.
+- `qr-code-generator/` is a separate system function for creating printable labels. Keep its implementation and Item Builder separate from the app unless a task explicitly connects them.
 - Check for a nearer `AGENTS.md` before changing a subproject; more specific instructions apply within their directory.
 
 ## Working in `mark-it`
 
 - The app is an Astro 4 site with React components, TypeScript, Tailwind CSS, and Firebase. The Astro project root is `mark-it/`; run its npm scripts from there.
 - Routes live in `mark-it/src/pages/`. Shared page shells are in `src/layouts/`; React UI is mainly in `src/components/`.
-- The item add flow is configured in `src/StepConfiguration.tsx`; its ordered steps and validation are in `src/WorkflowSteps.ts` and `src/WorkflowValidation.ts`.
-- `src/ZustandStore.tsx` owns persisted auth and add-workflow state. Preserve consistency between state, validation, and step transitions when changing the workflow.
-- Items are stored in Firestore under `Items/{QRCode}`. The shared item shape is in `src/types/item.ts`; submission is in `src/WorkingItemSubmit.tsx`.
+- The item add flow is configured in `src/ItemBuilderConfiguration.tsx`; its ordered steps and validation are in `src/ItemBuilderSteps.ts` and `src/ItemBuilderValidation.ts`.
+- `src/StateStore.tsx` owns persisted auth and Item Builder flow state. Preserve consistency between state, validation, and step transitions when changing the Item Builder.
+- Items are stored in Firestore under `Items/{QRCode}`. The shared item shape is in `src/types/item.ts`; submission is in `src/ItemBuilderSubmit.tsx`.
 - QR entry points include `src/pages/qr/[qr].astro` and `src/components/MyApp.tsx`. Trace both when changing QR lookup, item viewing, or new-item onboarding; the route behavior and the React app behavior are not identical.
 - Firebase client setup is in `src/firebase.ts`; deployment configuration, Firestore indexes, and security rules are in the `mark-it/` root.
 
-### Item add workflow changes
+### Item Builder changes
 
-- Before changing the add wizard, trace the affected path across `src/WorkflowSteps.ts` (step order and previous/next transitions), `src/StepConfiguration.tsx` (step UI), `src/WorkflowValidation.ts` (advance requirements), `src/ZustandStore.tsx` (workflow state and reset/persistence), and the navigation controls in `src/components/` (`LNavButton`, `CenterNavButton`, and `RNavButton`).
-- Treat `workflowOrder` and its transition helpers as the source of truth for the linear step sequence. Do not add one-off next/previous transitions in navigation controls to work around a step-order or validation mismatch. Model a real conditional branch explicitly and keep its forward/back behavior understandable.
-- Check the complete user path affected by the change: entry into the wizard, each applicable step, advancing and going back, validation at each transition, and state initialization/reset. For alternate paths, confirm they rejoin the intended workflow at the right step.
-- When a change touches QR onboarding or item lookup, also trace `src/components/MyApp.tsx` and `src/pages/qr/[qr].astro`; these entry points have different behavior. When it changes item identity, photos, or saving, also trace `src/WorkingItemSubmit.tsx`, `src/types/item.ts`, and the relevant Firestore or Storage rules.
-- Keep step UI, validation, stored state, transitions, and submission requirements consistent. Update or add focused workflow tests when the project has an appropriate test setup, especially for changed step order, alternate paths, and validation gates.
+- Before changing the Item Builder, trace the affected path across `src/ItemBuilderSteps.ts` (step order and previous/next transitions), `src/ItemBuilderConfiguration.tsx` (step UI), `src/ItemBuilderValidation.ts` (advance requirements), `src/StateStore.tsx` (Item Builder state and reset/persistence), and the navigation controls in `src/components/` (`LNavButton`, `CenterNavButton`, and `RNavButton`).
+- Treat `itemBuilderOrder` and its transition helpers as the source of truth for the linear step sequence. Do not add one-off next/previous transitions in navigation controls to work around a step-order or validation mismatch. Model a real conditional branch explicitly and keep its forward/back behavior understandable.
+- Check the complete user path affected by the change: entry into the Item Builder, each applicable step, advancing and going back, validation at each transition, and state initialization/reset. For alternate paths, confirm they rejoin the intended Item Builder at the right step.
+- When a change touches QR onboarding or item lookup, also trace `src/components/MyApp.tsx` and `src/pages/qr/[qr].astro`; these entry points have different behavior. When it changes item identity, photos, or saving, also trace `src/ItemBuilderSubmit.tsx`, `src/types/item.ts`, and the relevant Firestore or Storage rules.
+- Keep step UI, validation, stored state, transitions, and submission requirements consistent. Update or add focused Item Builder tests when the project has an appropriate test setup, especially for changed step order, alternate paths, and validation gates.
 
 ## Important implementation constraints
 
-- Treat `src/WorkflowExplanation.MD` as product intent/context, not proof of current implementation. Verify behavior in the route and components before relying on it.
+- Treat `src/ItemBuilderExplanation.MD` as product intent/context, not proof of current implementation. Verify behavior in the route and components before relying on it.
 - Do not assume client-side checks provide data security. Review Firestore and Storage rules whenever a change affects access to item or user data.
 - Avoid putting credentials or private secrets in source. Use the existing configuration conventions and call out exposed or hard-coded secrets when relevant.
 - Keep changes scoped to the requested subproject and preserve the existing Astro/React/TypeScript patterns unless the task calls for a broader change.

@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import useAddSequenceStore from '../ZustandStore';
+import useItemBuilderStore from '../StateStore';
 
 interface PriceSliderProps {
   min: number;
@@ -15,8 +15,8 @@ const PriceSlider: React.FC<PriceSliderProps> = ({
   step,
   instructions,
 }) => {
-  const priceRange = useAddSequenceStore((state) => state.priceRange);
-  const setPriceRange = useAddSequenceStore((state) => state.setPriceRange);
+  const priceRange = useItemBuilderStore((state) => state.priceRange);
+  const setPriceRange = useItemBuilderStore((state) => state.setPriceRange);
   const [lowerValue, setLowerValue] = useState<number>(priceRange[0]);
   const [upperValue, setUpperValue] = useState<number>(priceRange[1]);
 

@@ -2,13 +2,13 @@
 import React from 'react';
 import type { Item } from '../types/item'; // Assuming Item type is exported from CardList or a separate types file
 import DeleteButton from './DeleteButton'; // Import the DeleteButton component
-import useAddSequenceStore, { useAuthStore } from '../ZustandStore'; // Import ZustandStore and useAuthStore
+import useItemBuilderStore, { useAuthStore } from '../StateStore';
 
 const ListItem: React.FC<Item> = ({
   actionType,
   itemDetails: { QRCode: id, photos, title, priceRange, description },
 }) => {
-  const collectionId = useAddSequenceStore((state) => state.selectedCollection);
+  const collectionId = useItemBuilderStore((state) => state.selectedCollection);
   const userId = useAuthStore((state) => state.user?.uid);
   return (
     <div className="flex w-full items-center justify-between p-4 border-b h-32 bg-surface-subtle">

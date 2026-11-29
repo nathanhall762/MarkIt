@@ -1,13 +1,13 @@
 
 import { Icon } from '@iconify/react';
-import useAddSequenceStore from '../ZustandStore';
-import { getPreviousStep } from '../WorkflowSteps';
+import useItemBuilderStore from '../StateStore';
+import { getPreviousItemBuilderStep } from '../ItemBuilderSteps';
 
 export default function LNavButton(): React.ReactElement {
-    const currentStep = useAddSequenceStore((state) => state.currentStep);
-    const setCurrentStep = useAddSequenceStore((state) => state.setCurrentStep);
+    const currentStep = useItemBuilderStore((state) => state.currentStep);
+    const setCurrentStep = useItemBuilderStore((state) => state.setCurrentStep);
 
-    const previousStep = getPreviousStep(currentStep);
+    const previousStep = getPreviousItemBuilderStep(currentStep);
 
     const handleClick = () => {
         if (previousStep) {

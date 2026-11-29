@@ -1,15 +1,15 @@
 import type {Item} from '../types/item.ts';
 import DeleteButton from './DeleteButton';
-import useAddSequenceStore, {useAuthStore} from '../ZustandStore';
+import useItemBuilderStore, {useAuthStore} from '../StateStore';
 
 const ItemCard: React.FC<Item> = ({
   itemDetails
 }) => {
-  const collectionId = useAddSequenceStore((state) => state.selectedCollection);
-  const setItemPageVisible = useAddSequenceStore((state) => state.setItemPageVisible);
+  const collectionId = useItemBuilderStore((state) => state.selectedCollection);
+  const setItemPageVisible = useItemBuilderStore((state) => state.setItemPageVisible);
   const userId = useAuthStore((state) => state.user?.uid);
-  const itemID = useAddSequenceStore((state) => state.itemID);
-  const setItemID = useAddSequenceStore((state) => state.setItemID);
+  const itemID = useItemBuilderStore((state) => state.itemID);
+  const setItemID = useItemBuilderStore((state) => state.setItemID);
   const handleClick = () => {
     console.log('Item clicked', itemDetails.QRCode); // This should log the correct QR code
     setItemID(itemDetails.QRCode); // Use the QRCode from itemDetails to set the item ID

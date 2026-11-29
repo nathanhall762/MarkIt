@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import useAddSequenceStore from '../ZustandStore';
+import useItemBuilderStore from '../StateStore';
 
 interface TextInputProps {
   field: 'title' | 'description';
@@ -12,17 +12,17 @@ const TextInput: React.FC<TextInputProps> = ({
   rows,
   commitStep,
 }) => {
-  const currentStep = useAddSequenceStore((state) => state.currentStep);
+  const currentStep = useItemBuilderStore((state) => state.currentStep);
 
-  const preview = useAddSequenceStore((state) =>
+  const preview = useItemBuilderStore((state) =>
     field === 'title' ? state.titlePreview : state.descriptionPreview
   );
 
-  const setPreview = useAddSequenceStore((state) =>
+  const setPreview = useItemBuilderStore((state) =>
     field === 'title' ? state.setTitlePreview : state.setDescriptionPreview
   );
 
-  const setValue = useAddSequenceStore((state) =>
+  const setValue = useItemBuilderStore((state) =>
     field === 'title' ? state.setTitle : state.setDescription
   );
 

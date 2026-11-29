@@ -1,18 +1,18 @@
 
 import React, { useRef } from 'react';
 import { Icon } from '@iconify/react';
-import useAddSequenceStore, { useAuthStore } from '../ZustandStore';
+import useItemBuilderStore, { useAuthStore } from '../StateStore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { storage } from '../firebase';
 
 export default function CenterNavButton(): React.ReactElement | null {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const currentStep = useAddSequenceStore((state) => state.currentStep);
-    const setCurrentStep = useAddSequenceStore((state) => state.setCurrentStep);
-    const setPhoto1 = useAddSequenceStore((state) => state.setPhoto1);
+    const currentStep = useItemBuilderStore((state) => state.currentStep);
+    const setCurrentStep = useItemBuilderStore((state) => state.setCurrentStep);
+    const setPhoto1 = useItemBuilderStore((state) => state.setPhoto1);
     const user = useAuthStore((state) => state.user);
-    const QRCode = useAddSequenceStore((state) => state.QRCode);
+    const QRCode = useItemBuilderStore((state) => state.QRCode);
 
     const handleCapture = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -38,7 +38,7 @@ export default function CenterNavButton(): React.ReactElement | null {
 
     const handleClick = () => {
         if (currentStep === 'select-collection') {
-            // Existing add-item behavior: advance into the workflow.
+            // Existing add-item behavior: advance into the Item Builder.
             const nextStep = 'scan-qr';
             setCurrentStep(nextStep);
             return;

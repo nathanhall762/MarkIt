@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import useAddSequenceStore from '../ZustandStore';
+import useItemBuilderStore from '../StateStore';
 import QRScanner from './QRScanner';
 
 const QRScannerViewport = () => {
   const [isScanning, setIsScanning] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState('');
-  const setQRCode = useAddSequenceStore((state) => state.setQRCode);
-  const setCurrentStep = useAddSequenceStore((state) => state.setCurrentStep);
+  const setQRCode = useItemBuilderStore((state) => state.setQRCode);
+  const setCurrentStep = useItemBuilderStore((state) => state.setCurrentStep);
 
   const startWithoutQr = async () => {
     setIsGenerating(true);

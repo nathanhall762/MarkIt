@@ -1,5 +1,5 @@
 import { firebaseApp } from '../firebase';
-import { useAuthStore } from '../ZustandStore';
+import { useAuthStore } from '../StateStore';
 
 export const handleLogOut = async () => {
   const { getAuth } = await import('firebase/auth');

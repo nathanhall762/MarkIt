@@ -5,26 +5,26 @@ import ActionTypeSelector from './components/ActionTypeSelector';
 import InputDrawer from './components/InputDrawer';
 import PriceSlider from './components/PriceSlider';
 import Login from './components/Login';
-import type { WorkflowStep } from './WorkflowSteps';
-import useAddSequenceStore, { useAuthStore } from './ZustandStore';
+import type { ItemBuilderStep } from './ItemBuilderSteps';
+import useItemBuilderStore, { useAuthStore } from './StateStore';
 import CardList from './components/CardList';
 import CameraInput from './components/CameraInput';
 import TextInput from './components/TextInput';
 import type { ItemDetails } from './types/item';
 
-type AddItemWizardSteps = Record<WorkflowStep, () => JSX.Element[]>;
+type ItemBuilderSteps = Record<ItemBuilderStep, () => JSX.Element[]>;
 
 // Function to get components based on the current step
-export const useStepComponents = () => {
-  const currentStep = useAddSequenceStore((state) => state.currentStep);
-  const actionType = useAddSequenceStore((state) => state.actionType);
-  const photo1 = useAddSequenceStore((state) => state.photo1);
-  const title = useAddSequenceStore((state) => state.title);
-  const description = useAddSequenceStore((state) => state.description);
-  const priceRange = useAddSequenceStore((state) => state.priceRange);
+export const useItemBuilderStepComponents = () => {
+  const currentStep = useItemBuilderStore((state) => state.currentStep);
+  const actionType = useItemBuilderStore((state) => state.actionType);
+  const photo1 = useItemBuilderStore((state) => state.photo1);
+  const title = useItemBuilderStore((state) => state.title);
+  const description = useItemBuilderStore((state) => state.description);
+  const priceRange = useItemBuilderStore((state) => state.priceRange);
   const user = useAuthStore((state) => state.user);
-  const QRCode = useAddSequenceStore((state) => state.QRCode);
-  const selectedCollection = useAddSequenceStore(
+  const QRCode = useItemBuilderStore((state) => state.QRCode);
+  const selectedCollection = useItemBuilderStore(
     (state) => state.selectedCollection,
   );
   const itemDetails: ItemDetails = {
@@ -48,12 +48,12 @@ export const useStepComponents = () => {
     />
   );
 
-  const renderWizardInputStep = (input: JSX.Element) => [
+  const renderBuilderInputStep = (input: JSX.Element) => [
     renderItemPreview(),
     <InputDrawer>{input}</InputDrawer>,
   ];
 
-  const addItemWizardSteps: AddItemWizardSteps = {
+  const itemBuilderSteps: ItemBuilderSteps = {
     'select-collection': () =>
       user && user.uid // TODO: can hacker enter uid as state and bypass login?
         ? [<DropDownSelector />, <CardList userId={user.uid} />]
@@ -61,10 +61,10 @@ export const useStepComponents = () => {
     'scan-qr': () => [<QRScannerViewport />],
     'choose-action': () => [<DropDownSelector />, <ActionTypeSelector />], //TODO: move choose-action after take-photo step, and add a "skip" option to take-photo step to go to choose-action step
 
-    'take-photo': () => renderWizardInputStep(<CameraInput />),
+    'take-photo': () => renderBuilderInputStep(<CameraInput />),
 
     'edit-title': () =>
-      renderWizardInputStep(
+      renderBuilderInputStep(
         <TextInput
           field='title'
           rows={2}
@@ -73,7 +73,7 @@ export const useStepComponents = () => {
       ),
 
     'edit-description': () =>
-      renderWizardInputStep(
+      renderBuilderInputStep(
         <TextInput
           field='description'
           rows={4}
@@ -82,7 +82,7 @@ export const useStepComponents = () => {
       ),
 
     'set-price': () =>
-      renderWizardInputStep(
+      renderBuilderInputStep(
         <PriceSlider
           instructions='Select acceptable price minimum and maximum.'
           min={0}
@@ -95,7 +95,7 @@ export const useStepComponents = () => {
   };
 
   // Return the components for the current step, or an empty array if no match
-  return addItemWizardSteps[currentStep]
-    ? addItemWizardSteps[currentStep]()
+  return itemBuilderSteps[currentStep]
+    ? itemBuilderSteps[currentStep]()
     : [];
 };

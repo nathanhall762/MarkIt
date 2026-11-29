@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { db } from './firebase';
 import { collection, query, getDocs } from 'firebase/firestore';
-import type { WorkflowStep } from './WorkflowSteps';
+import type { ItemBuilderStep } from './ItemBuilderSteps';
 
 export interface Collection {
   id: string;
@@ -52,9 +52,9 @@ export const useAuthStore = create<AuthState>()(
   )
 );
 
-interface AddSequenceState {
-  currentStep: WorkflowStep;
-  setCurrentStep: (step: WorkflowStep) => void;
+interface ItemBuilderState {
+  currentStep: ItemBuilderStep;
+  setCurrentStep: (step: ItemBuilderStep) => void;
   isCenterButtonEnabled: boolean;
   setIsCenterButtonEnabled: (isCenterButtonEnabled: boolean) => void;
   centerButtonIcon: string;
@@ -96,7 +96,7 @@ interface AddSequenceState {
   setPriceRange: (priceRange: number[]) => void;
 }
 
-const useAddSequenceStore = create<AddSequenceState>()(
+const useItemBuilderStore = create<ItemBuilderState>()(
   persist(
     (set, get) => ({
   currentStep: 'select-collection',
@@ -163,7 +163,7 @@ const useAddSequenceStore = create<AddSequenceState>()(
   setPriceRange: (priceRange: number[]) => set({ priceRange }),
 }),
     {
-      name: 'markit-workflow-storage',
+      name: 'markit-item-builder-storage',
       partialize: (state) => ({
         currentStep: state.currentStep,
         selectedCollection: state.selectedCollection,
@@ -182,4 +182,4 @@ const useAddSequenceStore = create<AddSequenceState>()(
   )
 );
 
-export default useAddSequenceStore;
+export default useItemBuilderStore;

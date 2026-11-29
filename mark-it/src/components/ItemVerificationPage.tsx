@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom'; // Assuming you're using react-router for navigation
-import useAddSequenceStore from '../ZustandStore'; // Import your Zustand store
+import useItemBuilderStore from '../StateStore'; // Import your app state store
 import { set } from 'firebase/database';
 
 // Define a type for the item prop
@@ -19,7 +19,7 @@ const ItemVerificationPage: React.FC<ItemVerificationPageProps> = ({
   id,
 }) => {
 //   const navigate = useNavigate();
-//   const { setCurrentStep, dumpWorkingItem, setQRCode } = useAddSequenceStore();
+//   const { setCurrentStep, dumpWorkingItem, setQRCode } = useItemBuilderStore();
 
 //   const message = 'Verifying item...';
 
@@ -30,7 +30,7 @@ const ItemVerificationPage: React.FC<ItemVerificationPageProps> = ({
 //       user = JSON.parse(state)?.user;
 //     }
 //     // if (user) {
-//     //   updateUser(user); // Update Zustand store with user info if found
+//     //   updateUser(user); // Update app state store with user info if found
 //     // }
 
 //     if (item) {

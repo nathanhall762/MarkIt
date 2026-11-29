@@ -1,7 +1,7 @@
-import useAddSequenceStore from '../ZustandStore';
+import useItemBuilderStore from '../StateStore';
 
 const ActionTypeSelector = () => {
-  const { actionType, setActionType } = useAddSequenceStore((state) => ({
+  const { actionType, setActionType } = useItemBuilderStore((state) => ({
     actionType: state.actionType,
     setActionType: state.setActionType,
   }));
