@@ -7,27 +7,30 @@ import { doc, getDoc } from 'firebase/firestore';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { db, firebaseApp } from '../firebase';
 
-
 const MyApp: React.FC = () => {
   const stepComponents = useItemBuilderStepComponents();
   const currentStep = useItemBuilderStore((state) => state.currentStep);
+  const centerStepContent = currentStep === 'choose-action';
+  const stepNeedsTopSpacing =
+    currentStep === 'scan-qr' ||
+    currentStep === 'take-photo' ||
+    currentStep === 'edit-title' ||
+    currentStep === 'edit-description' ||
+    currentStep === 'set-price' ||
+    currentStep === 'review';
   const setCurrentStep = useItemBuilderStore((state) => state.setCurrentStep);
-  const dumpWorkingItem = useItemBuilderStore(
-    (state) => state.dumpWorkingItem
-  );
+  const dumpWorkingItem = useItemBuilderStore((state) => state.dumpWorkingItem);
   const titlePreview = useItemBuilderStore((state) => state.titlePreview);
   const setTitle = useItemBuilderStore((state) => state.setTitle);
   const descriptionPreview = useItemBuilderStore(
-    (state) => state.descriptionPreview
+    (state) => state.descriptionPreview,
   );
-  const setDescription = useItemBuilderStore(
-    (state) => state.setDescription
-  );
+  const setDescription = useItemBuilderStore((state) => state.setDescription);
   const previousStepRef = useRef<typeof currentStep | null>(null);
   const setQRCode = useItemBuilderStore((state) => state.setQRCode);
   const itemPageVisible = useItemBuilderStore((state) => state.itemPageVisible);
   const setItemPageVisible = useItemBuilderStore(
-    (state) => state.setItemPageVisible
+    (state) => state.setItemPageVisible,
   );
   const user = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
@@ -47,7 +50,7 @@ const MyApp: React.FC = () => {
                 email: firebaseUser.email,
                 username: firebaseUser.displayName,
               }
-            : null
+            : null,
         );
         setAuthReady(true);
       },
@@ -55,7 +58,7 @@ const MyApp: React.FC = () => {
         console.error('Error observing Firebase authentication state:', error);
         setUser(null);
         setAuthReady(true);
-      }
+      },
     );
   }, [setUser]);
 
@@ -90,10 +93,10 @@ const MyApp: React.FC = () => {
                 setItemPageVisible(true);
               } else {
                 console.log(
-                  `User: ${user}, Item owner: ${docSnapshot.data().userID}`
+                  `User: ${user}, Item owner: ${docSnapshot.data().userID}`,
                 ); // FIXME: user was previously observed as null here.
                 alert(
-                  'This item is not for sale. Is this your item? Please login to view it.'
+                  'This item is not for sale. Is this your item? Please login to view it.',
                 );
               }
             }
@@ -116,7 +119,6 @@ const MyApp: React.FC = () => {
       searchItemInFirestore();
     }
   }, [authReady, user]);
-
 
   // Run step-specific side effects only when entering a different step.
   // Run side effects only when entering a different Item Builder step.
@@ -147,27 +149,30 @@ const MyApp: React.FC = () => {
     descriptionPreview,
   ]);
 
-
   return (
     <div
-      id="MyApp"
-      className="absolute size-full mx-auto box-border min-h-screen bg-page pt-[7.5vh]"
-    >
+      id='MyApp'
+      className='absolute size-full mx-auto box-border min-h-screen bg-page pt-[7.5vh]'>
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-[7.5vh] z-30 h-[15vh]"
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-x-0 top-[7.5vh] z-30 h-[5vh]'
         style={{
           background:
             'linear-gradient(to bottom, var(--page-background) 0%, transparent 100%)',
         }}
       />
-      <div id="ItemBuilderContainer" className='flex w-full items-center h-full flex-col relative justify-top align-top overflow-clip'>
+      <div
+        id='ItemBuilderContainer'
+        className={`relative flex h-full w-full flex-col items-center overflow-clip ${
+          centerStepContent ? 'justify-center' : 'justify-start'
+        } ${
+          stepNeedsTopSpacing ? 'pt-16 sm:pt-16' : ''
+        }`}>
         {/* Item Builder elements are configured in ItemBuilderConfiguration rather than
     hardcoded into the app shell. */}
         {stepComponents.map((Component, index) => (
           <React.Fragment key={index}>{Component}</React.Fragment>
         ))}
-
       </div>
 
       {/* The item detail page is shown separately from the Item Builder steps. */}
@@ -175,15 +180,14 @@ const MyApp: React.FC = () => {
 
       <Nav />
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[25vh]"
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[25vh]'
         style={{
           background:
             'linear-gradient(to bottom, transparent 0%, var(--page-background) 100%)',
         }}
       />
     </div>
-
   );
 };
 

@@ -4,6 +4,8 @@ import { db } from './firebase';
 import { collection, query, getDocs } from 'firebase/firestore';
 import type { ItemBuilderStep } from './ItemBuilderSteps';
 
+export const MAX_ITEM_PRICE = 1000;
+
 export interface Collection {
   id: string;
   ownerId: string;
@@ -138,6 +140,7 @@ const useItemBuilderStore = create<ItemBuilderState>()(
       photo1: '',
       photo2: '',
       photo3: '',
+      priceRange: [0, MAX_ITEM_PRICE],
       titlePreview: '',
       descriptionPreview: '',
     });
@@ -154,7 +157,7 @@ const useItemBuilderStore = create<ItemBuilderState>()(
   setTitle: (title: string) => set({ title }),
   description: '',
   setDescription: (description: string) => set({ description }),
-  priceRange: [0, 500],
+  priceRange: [0, MAX_ITEM_PRICE],
   setPriceRange: (priceRange: number[]) => set({ priceRange }),
 }),
     {
@@ -173,6 +176,36 @@ const useItemBuilderStore = create<ItemBuilderState>()(
         descriptionPreview: state.descriptionPreview,
         priceRange: state.priceRange,
       }),
+      merge: (persistedState, currentState) => {
+        const state: Partial<ItemBuilderState> =
+          persistedState && typeof persistedState === 'object'
+            ? (persistedState as Partial<ItemBuilderState>)
+            : {};
+        const savedRange = Array.isArray(state.priceRange)
+          ? state.priceRange
+          : currentState.priceRange;
+        const [savedMinimum, savedMaximum] = savedRange;
+        const minimum =
+          typeof savedMinimum === 'number' && Number.isFinite(savedMinimum)
+            ? Math.min(
+                Math.max(Math.round(savedMinimum), 0),
+                MAX_ITEM_PRICE - 1,
+              )
+            : 0;
+        const maximum =
+          typeof savedMaximum === 'number' && Number.isFinite(savedMaximum)
+            ? Math.min(
+                Math.max(Math.round(savedMaximum), minimum + 1),
+                MAX_ITEM_PRICE,
+              )
+            : MAX_ITEM_PRICE;
+
+        return {
+          ...currentState,
+          ...state,
+          priceRange: [minimum, maximum],
+        };
+      },
     }
   )
 );

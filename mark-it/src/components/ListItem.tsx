@@ -2,13 +2,12 @@
 import React from 'react';
 import type { Item } from '../types/item'; // Assuming Item type is exported from CardList or a separate types file
 import DeleteButton from './DeleteButton'; // Import the DeleteButton component
-import useItemBuilderStore, { useAuthStore } from '../StateStore';
+import { useAuthStore } from '../StateStore';
 
 const ListItem: React.FC<Item> = ({
   actionType,
   itemDetails: { QRCode: id, photos, title, priceRange, description },
 }) => {
-  const collectionId = useItemBuilderStore((state) => state.selectedCollection);
   const userId = useAuthStore((state) => state.user?.uid);
   return (
     <div className="flex w-full items-center justify-between p-4 border-b h-32 bg-surface-subtle">
@@ -22,7 +21,7 @@ const ListItem: React.FC<Item> = ({
         <div className="font-bold whitespace-nowrap">
           ${typeof priceRange === 'number' ? priceRange : `${priceRange.min}-${priceRange.max}`}
         </div>
-      {userId && <DeleteButton itemId={id} collectionId={collectionId} userId={userId} />}
+      {userId && <DeleteButton itemId={id} />}
       </div>
     </div>
   );

@@ -1,0 +1,96 @@
+.price-slider-track {
+  position: relative;
+  height: 2rem;
+  margin-top: 0.5rem;
+}
+
+.price-slider-track__base,
+.price-slider-track__selected {
+  position: absolute;
+  top: 50%;
+  height: 0.375rem;
+  border-radius: 9999px;
+  transform: translateY(-50%);
+}
+
+.price-slider-track__base {
+  right: 0;
+  left: 0;
+  background: var(--on-action-primary);
+  opacity: 0.35;
+}
+
+.price-slider-track__selected {
+  background: var(--on-action-primary);
+}
+
+.price-slider-track__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 2rem;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+.price-slider-track__input::-webkit-slider-runnable-track {
+  height: 0.375rem;
+  background: transparent;
+}
+
+.price-slider-track__input::-moz-range-track {
+  height: 0.375rem;
+  background: transparent;
+}
+
+.price-slider-track__input::-moz-range-progress {
+  background: transparent;
+}
+
+.price-slider-track__input::-webkit-slider-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: -0.5625rem;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 2px solid var(--on-action-primary);
+  border-radius: 9999px;
+  background: var(--action-primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.price-slider-track__input::-moz-range-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--on-action-primary);
+  border-radius: 9999px;
+  background: var(--action-primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.price-slider-track__input:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+
+.price-slider-track__input:active::-moz-range-thumb {
+  cursor: grabbing;
+}
+
+.price-slider-track__input:focus-visible {
+  outline: none;
+}
+
+.price-slider-track__input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--on-action-primary);
+}
+
+.price-slider-track__input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--on-action-primary);
+}

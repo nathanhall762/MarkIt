@@ -5,7 +5,6 @@ import useItemBuilderStore, {useAuthStore} from '../StateStore';
 const ItemCard: React.FC<Item> = ({
   itemDetails
 }) => {
-  const collectionId = useItemBuilderStore((state) => state.selectedCollection);
   const setItemPageVisible = useItemBuilderStore((state) => state.setItemPageVisible);
   const userId = useAuthStore((state) => state.user?.uid);
   const itemID = useItemBuilderStore((state) => state.itemID);
@@ -26,16 +25,16 @@ const ItemCard: React.FC<Item> = ({
           loading='lazy'
         />
       </div>
-      <div className="py-2 border-y">{itemDetails.description}</div>
-      <div className=" flex flex-row justify-between rounded-b-3xl">
-        <div className="border-r py-2 text-center w-1/3 rounded-bl-3xl">
+      <div className="flex flex-row justify-between border-y">
+        <div className="w-1/3 border-r py-2 text-center">
           ${typeof itemDetails.priceRange === 'object' ? itemDetails.priceRange.max : itemDetails.priceRange}
         </div>
-        <div className=" py-2 action-type text-center w-2/3 rounded-br-3xl">
+        <div className="w-2/3 py-2 text-center action-type">
           {itemDetails.title}
         </div>
       </div>
-      {userId && <DeleteButton itemId={itemDetails.QRCode} collectionId={collectionId} userId={userId} />}
+      <div className="rounded-b-3xl py-2">{itemDetails.description}</div>
+      {userId && <DeleteButton itemId={itemDetails.QRCode} />}
     </div>
   );
 };

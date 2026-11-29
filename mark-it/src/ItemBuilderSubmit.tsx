@@ -55,6 +55,7 @@ const useItemBuilderSubmit = () => {
       console.log('Item submitted successfully');
 
       setCurrentStep('select-collection');
+      window.location.replace('/app');
     } catch (error) {
       console.error('Error submitting item:', error);
     }

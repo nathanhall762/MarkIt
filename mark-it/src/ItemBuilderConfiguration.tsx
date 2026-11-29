@@ -6,7 +6,10 @@ import InputDrawer from './components/InputDrawer';
 import PriceSlider from './components/PriceSlider';
 import Login from './components/Login';
 import type { ItemBuilderStep } from './ItemBuilderSteps';
-import useItemBuilderStore, { useAuthStore } from './StateStore';
+import useItemBuilderStore, {
+  MAX_ITEM_PRICE,
+  useAuthStore,
+} from './StateStore';
 import CardList from './components/CardList';
 import CameraInput from './components/CameraInput';
 import TextInput from './components/TextInput';
@@ -55,11 +58,11 @@ export const useItemBuilderStepComponents = () => {
 
   const itemBuilderSteps: ItemBuilderSteps = {
     'select-collection': () =>
-      user && user.uid // TODO: can hacker enter uid as state and bypass login?
+      user && user.uid
         ? [<DropDownSelector />, <CardList userId={user.uid} />]
         : [<Login />],
     'scan-qr': () => [<QRScannerViewport />],
-    'choose-action': () => [<DropDownSelector />, <ActionTypeSelector />], //TODO: move choose-action after take-photo step, and add a "skip" option to take-photo step to go to choose-action step
+    'choose-action': () => [<DropDownSelector />, <ActionTypeSelector />],
 
     'take-photo': () => renderBuilderInputStep(<CameraInput />),
 
@@ -86,8 +89,8 @@ export const useItemBuilderStepComponents = () => {
         <PriceSlider
           instructions='Select acceptable price minimum and maximum.'
           min={0}
-          max={500}
-          step={5}
+          max={MAX_ITEM_PRICE}
+          step={1}
         />,
       ),
 
@@ -95,7 +98,5 @@ export const useItemBuilderStepComponents = () => {
   };
 
   // Return the components for the current step, or an empty array if no match
-  return itemBuilderSteps[currentStep]
-    ? itemBuilderSteps[currentStep]()
-    : [];
+  return itemBuilderSteps[currentStep] ? itemBuilderSteps[currentStep]() : [];
 };
