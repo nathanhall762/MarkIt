@@ -4,7 +4,8 @@ import React, { useEffect, useRef } from 'react';
 import useItemBuilderStore, { useAuthStore } from '../StateStore';
 import ItemPageContainer from './ItemPageContainer';
 import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import { db, firebaseApp } from '../firebase';
 
 
 const MyApp: React.FC = () => {
@@ -29,11 +30,40 @@ const MyApp: React.FC = () => {
     (state) => state.setItemPageVisible
   );
   const user = useAuthStore((state) => state.user);
+  const setUser = useAuthStore((state) => state.setUser);
+  const [authReady, setAuthReady] = React.useState(false);
   const setItemID = useItemBuilderStore((state) => state.setItemID);
+
+  useEffect(() => {
+    const auth = getAuth(firebaseApp);
+
+    return onAuthStateChanged(
+      auth,
+      (firebaseUser) => {
+        setUser(
+          firebaseUser
+            ? {
+                uid: firebaseUser.uid,
+                email: firebaseUser.email,
+                username: firebaseUser.displayName,
+              }
+            : null
+        );
+        setAuthReady(true);
+      },
+      (error) => {
+        console.error('Error observing Firebase authentication state:', error);
+        setUser(null);
+        setAuthReady(true);
+      }
+    );
+  }, [setUser]);
 
   // Handle QR codes supplied through URLs, either opening an existing item
   // or starting the Item Builder flow for a new one.
   useEffect(() => {
+    if (!authReady) return;
+
     const queryParams = new URLSearchParams(window.location.search);
     const qrCode = queryParams.get('qrCode');
 
@@ -85,7 +115,7 @@ const MyApp: React.FC = () => {
 
       searchItemInFirestore();
     }
-  }, [user]);
+  }, [authReady, user]);
 
 
   // Run step-specific side effects only when entering a different step.

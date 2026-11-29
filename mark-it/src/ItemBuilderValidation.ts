@@ -42,13 +42,13 @@ export function canAdvanceItemBuilder(
       return Boolean(userId);
 
     case 'scan-qr':
-      return QRCode.trim() !== '';
+      return Boolean(userId && QRCode.trim());
 
     case 'choose-action':
       return Boolean(selectedCollection && QRCode && actionType);
 
     case 'take-photo':
-      return Boolean(selectedCollection && QRCode && photo1);
+      return Boolean(userId && selectedCollection && QRCode && photo1);
 
     case 'edit-title':
       return Boolean(

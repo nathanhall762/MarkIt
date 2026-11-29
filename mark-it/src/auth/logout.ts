@@ -5,6 +5,11 @@ export const handleLogOut = async () => {
   const { getAuth } = await import('firebase/auth');
   const auth = getAuth(firebaseApp);
 
-  auth.signOut();
-  useAuthStore.getState().setUser(null);
+  try {
+    await auth.signOut();
+    useAuthStore.getState().setUser(null);
+  } catch (error) {
+    console.error('Error signing out:', error);
+    alert('Could not sign out. Please try again.');
+  }
 };

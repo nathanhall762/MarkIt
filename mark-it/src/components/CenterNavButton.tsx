@@ -3,7 +3,8 @@ import React, { useRef } from 'react';
 import { Icon } from '@iconify/react';
 import useItemBuilderStore, { useAuthStore } from '../StateStore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from '../firebase';
+import { getAuth } from 'firebase/auth';
+import { firebaseApp, storage } from '../firebase';
 
 export default function CenterNavButton(): React.ReactElement | null {
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -19,25 +20,46 @@ export default function CenterNavButton(): React.ReactElement | null {
 
         if (!file) return;
 
+        const authUser = getAuth(firebaseApp).currentUser;
+        if (!authUser) {
+            console.error('Cannot upload photo without an authenticated Firebase user.');
+            alert('Your Firebase sign-in is not active. Please sign out and sign in again.');
+            return;
+        }
+
+        if (!QRCode) {
+            console.error('Cannot upload photo without a QR code.');
+            alert('Please scan a QR code or use the "Skip QR code and take photo" option first.');
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) {
+            alert('Please select a valid image.');
+            return;
+        }
+
         try {
-            const webmFile = new File([file], 'image.webm', {
-                type: 'image/webm',
+            setPhoto1('');
+            const fileRef = storageRef(storage, `${authUser.uid}/${QRCode}`);
+            const snapshot = await uploadBytes(fileRef, file, {
+                contentType: file.type,
             });
-
-            setPhoto1(URL.createObjectURL(webmFile));
-
-            const fileRef = storageRef(storage, `${user?.uid}/${QRCode}`);
-            const snapshot = await uploadBytes(fileRef, webmFile);
             const downloadURL = await getDownloadURL(snapshot.ref);
 
             setPhoto1(downloadURL);
         } catch (error) {
             console.error('Error uploading file:', error);
+            alert('Photo upload failed. Please try again.');
         }
     };
 
     const handleClick = () => {
         if (currentStep === 'select-collection') {
+            if (!user?.uid) {
+                alert('Please sign in before adding an item.');
+                return;
+            }
+
             // Existing add-item behavior: advance into the Item Builder.
             const nextStep = 'scan-qr';
             setCurrentStep(nextStep);
