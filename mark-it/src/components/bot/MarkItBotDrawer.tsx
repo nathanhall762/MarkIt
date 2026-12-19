@@ -6,8 +6,37 @@ import type { PlatformRoute } from '../shell/MarkItUnifiedShell';
 import {
   createWelcomeMessage,
   processBotCommand,
+  type BotCardPayload,
   type BotMessage,
 } from './MarkItBotEngine';
+
+type BotProviderChoice = 'auto' | 'ollama' | 'gemini' | 'local';
+
+interface BotStatusInfo {
+  geminiConfigured: boolean;
+  ollamaReachable: boolean;
+  geminiModel?: string;
+  ollamaModel?: string;
+}
+
+interface BotApiPayload {
+  provider: 'gemini' | 'ollama' | 'fallback';
+  model?: string;
+  text: string;
+  cardKind?: BotCardPayload['kind'];
+  qrCodes?: string[];
+  unitId?: string;
+  chips?: string[];
+  action?:
+    | { type: 'navigate'; href?: string }
+    | {
+        type: 'set_item_action';
+        qrCode?: string;
+        mode?: 'store' | 'sell' | 'rent';
+      }
+    | { type: 'set_layout'; layout?: 'A' | 'B' | 'C' }
+    | { type: 'scan_qr' };
+}
 
 interface MarkItBotDrawerProps {
   currentRoute: PlatformRoute;
@@ -43,6 +72,13 @@ export const MarkItBotDrawer: React.FC<MarkItBotDrawerProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
+  const [providerChoice, setProviderChoice] =
+    useState<BotProviderChoice>('auto');
+  const [activeBrainLabel, setActiveBrainLabel] = useState('Local rule engine');
+  const [providerStatus, setProviderStatus] = useState<BotStatusInfo | null>(
+    null,
+  );
+  const [isThinking, setIsThinking] = useState(false);
   const [messages, setMessages] = useState<BotMessage[]>(() => [
     createWelcomeMessage(currentRoute),
   ]);
@@ -82,9 +118,95 @@ export const MarkItBotDrawer: React.FC<MarkItBotDrawerProps> = ({
     return () => clearTimeout(t);
   }, [actionToast]);
 
-  const sendPrompt = (text: string) => {
+  useEffect(() => {
+    if (!open) return;
+    fetch('/api/bot')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: BotStatusInfo | null) => {
+        if (data) setProviderStatus(data);
+      })
+      .catch(() => {
+        setProviderStatus(null);
+      });
+  }, [open]);
+
+  const buildCardFromApi = (data: BotApiPayload): BotCardPayload | undefined => {
+    if (!data.cardKind) return undefined;
+    if (data.cardKind === 'vault_summary') {
+      const totalValue = vaultItems.reduce(
+        (sum, i) =>
+          sum +
+          (Number(i.itemDetails.priceRange?.max ?? 0) ||
+            Number(i.itemDetails.priceRange?.min ?? 0)),
+        0,
+      );
+      const monetizedValue = vaultItems
+        .filter((i) => i.actionType === 'sell' || i.actionType === 'rent')
+        .reduce(
+          (sum, i) =>
+            sum +
+            (Number(i.itemDetails.priceRange?.max ?? 0) ||
+              Number(i.itemDetails.priceRange?.min ?? 0)),
+          0,
+        );
+      return {
+        kind: 'vault_summary',
+        totalValue,
+        monetizedValue,
+        itemCount: vaultItems.length,
+        monthsOffset: (monetizedValue / 145).toFixed(1),
+      };
+    }
+    if (data.cardKind === 'item_cards') {
+      const codes =
+        data.qrCodes && data.qrCodes.length > 0
+          ? data.qrCodes
+          : vaultItems.map((i) => i.itemDetails.QRCode);
+      return { kind: 'item_cards', qrCodes: codes };
+    }
+    if (data.cardKind === 'unit_pay_card') {
+      const fallbackUnit =
+        units.find((u) => u.status === 'Past Due') ?? units[0];
+      const unitId =
+        data.unitId && units.some((u) => u.id === data.unitId)
+          ? data.unitId
+          : fallbackUnit?.id;
+      return unitId ? { kind: 'unit_pay_card', unitId } : undefined;
+    }
+    if (data.cardKind === 'locker_status_card') {
+      const active = lockerTickets.filter((t) => t.status !== 'PICKED_UP');
+      const list = active.length > 0 ? active : lockerTickets.slice(0, 3);
+      return { kind: 'locker_status_card', ticketIds: list.map((t) => t.id) };
+    }
+    if (data.cardKind === 'rent_offset_card') {
+      return { kind: 'rent_offset_card' };
+    }
+    return undefined;
+  };
+
+  const applyStructuredAction = (action?: BotApiPayload['action']) => {
+    if (!action) return;
+    if (action.type === 'navigate' && action.href) {
+      onNavigate(action.href);
+    } else if (
+      action.type === 'set_item_action' &&
+      action.qrCode &&
+      action.mode
+    ) {
+      setItemActionType(action.qrCode, action.mode);
+    } else if (action.type === 'set_layout' && action.layout) {
+      if (currentRoute === '/pay') setPayLayout(action.layout);
+      else if (currentRoute === '/shop') setShopLayout(action.layout);
+      else setAppLayout(action.layout);
+    } else if (action.type === 'scan_qr') {
+      onNavigate('/app');
+      setTimeout(() => setCurrentStep('scan-qr'), 50);
+    }
+  };
+
+  const sendPrompt = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || isThinking) return;
 
     const userMsg: BotMessage = {
       id: `user-${Date.now()}`,
@@ -96,28 +218,107 @@ export const MarkItBotDrawer: React.FC<MarkItBotDrawerProps> = ({
       }),
     };
 
-    const reply = processBotCommand(
-      trimmed,
-      {
-        currentRoute,
-        vaultItems,
-        rentCreditBalance,
-        vaultProActive,
-        units,
-        lockerTickets,
-      },
-      {
-        setItemActionType,
-        setAppLayout,
-        setPayLayout,
-        setShopLayout,
-        onNavigate,
-        onStartScan: () => setCurrentStep('scan-qr'),
-      },
-    );
-
-    setMessages((prev) => [...prev, userMsg, reply]);
+    setMessages((prev) => [...prev, userMsg]);
     setDraft('');
+
+    const runLocalFallback = () => {
+      setActiveBrainLabel('Local rule engine');
+      const reply = processBotCommand(
+        trimmed,
+        {
+          currentRoute,
+          vaultItems,
+          rentCreditBalance,
+          vaultProActive,
+          units,
+          lockerTickets,
+        },
+        {
+          setItemActionType,
+          setAppLayout,
+          setPayLayout,
+          setShopLayout,
+          onNavigate,
+          onStartScan: () => setCurrentStep('scan-qr'),
+        },
+      );
+      setMessages((prev) => [...prev, reply]);
+    };
+
+    if (providerChoice === 'local') {
+      runLocalFallback();
+      return;
+    }
+
+    setIsThinking(true);
+    try {
+      const res = await fetch('/api/bot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: trimmed,
+          currentRoute,
+          preferredProvider: providerChoice,
+          context: {
+            vaultItems: vaultItems.map((i) => ({
+              qrCode: i.itemDetails.QRCode,
+              title: i.itemDetails.title,
+              actionType: i.actionType,
+              price:
+                Number(i.itemDetails.priceRange?.max ?? 0) ||
+                Number(i.itemDetails.priceRange?.min ?? 0),
+            })),
+            rentCreditBalance,
+            vaultProActive,
+            units: units.map((u) => ({
+              id: u.id,
+              unitNumber: u.unitNumber,
+              status: u.status,
+              monthlyRent: u.monthlyRent,
+              paidThrough: u.paidThrough,
+            })),
+            activeLockerCount: lockerTickets.filter(
+              (t) => t.status !== 'PICKED_UP',
+            ).length,
+          },
+        }),
+      });
+
+      if (!res.ok) {
+        runLocalFallback();
+        return;
+      }
+      const data = (await res.json()) as BotApiPayload;
+      if (data.provider === 'fallback' || !data.text) {
+        runLocalFallback();
+        return;
+      }
+
+      applyStructuredAction(data.action);
+      setActiveBrainLabel(
+        data.provider === 'ollama'
+          ? `Ollama · ${data.model ?? 'local'}`
+          : `Gemini · ${data.model ?? 'free tier'}`,
+      );
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `bot-${Date.now()}`,
+          role: 'bot',
+          text: data.text,
+          card: buildCardFromApi(data),
+          chips: data.chips,
+          timestamp: new Date().toLocaleTimeString([], {
+            hour: 'numeric',
+            minute: '2-digit',
+          }),
+        },
+      ]);
+    } catch {
+      runLocalFallback();
+    } finally {
+      setIsThinking(false);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -398,7 +599,7 @@ export const MarkItBotDrawer: React.FC<MarkItBotDrawerProps> = ({
       {open && (
         <section
           aria-label="MarkIt Bot assistant"
-          className="fixed bottom-20 right-4 sm:right-5 z-[75] w-[calc(100vw-2rem)] max-w-sm h-[min(540px,calc(100dvh-7rem))] bg-surface border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden text-primary"
+          className="fixed bottom-32 sm:bottom-20 right-4 sm:right-5 z-[75] w-[calc(100vw-2rem)] max-w-sm h-[min(540px,calc(100dvh-10rem))] sm:h-[min(540px,calc(100dvh-7rem))] bg-surface border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden text-primary"
         >
           {/* Bot Header */}
           <div className="px-3.5 py-2.5 bg-surface-subtle border-b border-border flex items-center justify-between gap-2">
@@ -412,7 +613,7 @@ export const MarkItBotDrawer: React.FC<MarkItBotDrawerProps> = ({
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-success" />
                 </div>
                 <div className="text-[10px] text-secondary truncate">
-                  {ROUTE_LABELS[currentRoute]} · Local instant brain
+                  {ROUTE_LABELS[currentRoute]} · {activeBrainLabel}
                 </div>
               </div>
             </div>
@@ -437,6 +638,40 @@ export const MarkItBotDrawer: React.FC<MarkItBotDrawerProps> = ({
                 ✕
               </button>
             </div>
+          </div>
+
+          {/* Zero-Cost Provider Selector Strip */}
+          <div className="px-3 py-1.5 bg-surface border-b border-border flex items-center justify-between gap-2 text-[10px]">
+            <div className="flex items-center gap-1">
+              {(
+                [
+                  { id: 'auto', label: 'Auto' },
+                  { id: 'ollama', label: 'Ollama' },
+                  { id: 'gemini', label: 'Gemini' },
+                  { id: 'local', label: 'Local' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setProviderChoice(opt.id)}
+                  className={`px-2 py-0.5 rounded-md font-bold transition cursor-pointer ${
+                    providerChoice === opt.id
+                      ? 'bg-action-primary text-on-action-primary'
+                      : 'bg-surface-subtle text-secondary hover:text-primary border border-border'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-secondary truncate">
+              {providerStatus?.ollamaReachable
+                ? 'Ollama ready'
+                : providerStatus?.geminiConfigured
+                  ? 'Gemini ready'
+                  : 'Fallback active'}
+            </span>
           </div>
 
           {actionToast && (
@@ -481,6 +716,13 @@ export const MarkItBotDrawer: React.FC<MarkItBotDrawerProps> = ({
                 )}
               </div>
             ))}
+            {isThinking && (
+              <div className="flex items-start">
+                <div className="bg-surface border border-border text-secondary rounded-2xl rounded-tl-sm px-3 py-2 text-xs font-medium">
+                  Thinking…
+                </div>
+              </div>
+            )}
             <div ref={endRef} />
           </div>
 
@@ -514,7 +756,7 @@ export const MarkItBotDrawer: React.FC<MarkItBotDrawerProps> = ({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={open ? 'Close Ask MarkIt bot' : 'Open Ask MarkIt bot'}
-        className="fixed bottom-5 right-4 sm:right-5 z-[75] px-4 py-2.5 rounded-full bg-action-primary hover:bg-action-primary-hover text-on-action-primary shadow-xl flex items-center gap-2 text-xs font-extrabold transition cursor-pointer border border-border/20"
+        className="fixed bottom-20 sm:bottom-5 right-4 sm:right-5 z-[75] px-4 py-2.5 rounded-full bg-action-primary hover:bg-action-primary-hover text-on-action-primary shadow-xl flex items-center gap-2 text-xs font-extrabold transition cursor-pointer border border-border/20"
       >
         <span className="inline-block w-2 h-2 rounded-full bg-on-action-primary" />
         <span>{open ? 'Hide Bot' : 'Ask MarkIt'}</span>
