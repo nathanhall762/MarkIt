@@ -1,151 +1,231 @@
-import { useState, useEffect } from 'react';
-import { Icon } from '@iconify/react';
-import menuIcon from '@iconify/icons-mdi/menu';
-import closeIcon from '@iconify/icons-mdi/close';
-import { handleLogOut } from '../auth/logout';
+import { useEffect, useState } from 'react';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import { handleLogOut } from '../auth/logout';
 import { firebaseApp } from '../firebase';
 import { useAuthStore } from '../StateStore';
+import { useVaultStore, type LayoutVariant } from '../lib/vaultStore';
+import { MarkItLogo } from './MarkItLogo';
 
-const logInButtonClasses =
-  'rounded-xl bg-action-primary px-4 py-2 text-on-action-primary transition-colors hover:bg-action-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary';
-const logOutButtonClasses =
-  'rounded-xl border border-border bg-surface-subtle px-4 py-2 text-secondary transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary';
-
+const subtleBtnClasses =
+  'rounded-xl border border-border bg-surface-subtle px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-surface cursor-pointer whitespace-nowrap';
 
 interface HeaderProps {
   title: string;
-  navs: { link: string; name: string }[];
-  cta: string;
+  navs?: { link: string; name: string }[];
+  cta?: string;
+  currentPathOverride?: string;
+  onNavigate?: (href: string) => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ title, navs }) => {
-  const [isNavOpen, setIsNavOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
+const CONSUMER_NAV_LINKS = [
+  { href: '/app', label: '📦 1. Vault' },
+  { href: '/pay', label: '🔑 2. Unit Pass' },
+  { href: '/shop', label: '🛒 3. Shop' },
+];
+
+const ENTERPRISE_NAV_LINKS = [
+  { href: '/facility', label: '🏢 CRM' },
+  { href: '/admin', label: '🏛️ Admin' },
+  { href: '/reseller', label: '🤝 VAR' },
+];
+
+const LAYOUT_OPTIONS: LayoutVariant[] = ['A', 'B', 'C'];
+
+const Header: React.FC<HeaderProps> = ({
+  title,
+  currentPathOverride,
+  onNavigate,
+}) => {
+  const [isDark, setIsDark] = useState(false);
+  const [currentPath, setCurrentPath] = useState('');
+
   const user = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
+  const logoutStore = useAuthStore((state) => state.logout);
+
+  const demoUserActive = useVaultStore((state) => state.demoUserActive);
+  const setDemoUserActive = useVaultStore((state) => state.setDemoUserActive);
+  const appLayout = useVaultStore((state) => state.appLayout);
+  const setAppLayout = useVaultStore((state) => state.setAppLayout);
+  const payLayout = useVaultStore((state) => state.payLayout);
+  const setPayLayout = useVaultStore((state) => state.setPayLayout);
+  const shopLayout = useVaultStore((state) => state.shopLayout);
+  const setShopLayout = useVaultStore((state) => state.setShopLayout);
+
+  useEffect(() => {
+    setIsDark(document.documentElement.classList.contains('dark'));
+    const syncPath = () => setCurrentPath(window.location.pathname);
+    syncPath();
+    window.addEventListener('popstate', syncPath);
+    return () => window.removeEventListener('popstate', syncPath);
+  }, []);
 
   useEffect(() => {
     return onAuthStateChanged(
       getAuth(firebaseApp),
       (firebaseUser) => {
-        setUser(
-          firebaseUser
-            ? {
-                uid: firebaseUser.uid,
-                email: firebaseUser.email,
-                username: firebaseUser.displayName,
-              }
-            : null
-        );
+        if (firebaseUser) {
+          setUser({
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            username: firebaseUser.displayName,
+          });
+        } else if (!useVaultStore.getState().demoUserActive) {
+          setUser(null);
+        }
       },
-      (error) => {
-        console.error('Error observing Firebase authentication state:', error);
-        setUser(null);
-      }
+      () => {
+        if (!useVaultStore.getState().demoUserActive) {
+          setUser(null);
+        }
+      },
     );
   }, [setUser]);
 
-  useEffect(() => {
-    const headerHeight = 200; // Adjust as needed
+  const toggleTheme = () => {
+    const nextDark = !document.documentElement.classList.contains('dark');
+    if (nextDark) {
+      document.documentElement.classList.add('dark');
+      localStorage.theme = 'dark';
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.theme = 'light';
+    }
+    setIsDark(nextDark);
+  };
 
-    const handleScroll = () => {
-      const offset = window.scrollY;
-      setIsScrolled(offset > headerHeight);
-    };
+  const handleSignOutClick = async () => {
+    if (demoUserActive) {
+      setDemoUserActive(false);
+      logoutStore();
+      return;
+    }
+    await handleLogOut();
+  };
 
-    window.addEventListener('scroll', handleScroll);
+  const effectivePath = currentPathOverride ?? currentPath;
 
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
+  const isRouteActive = (href: string) =>
+    effectivePath === href || effectivePath.startsWith(`${href}/`);
 
-  const toggleNav = () => {
-    setIsNavOpen(!isNavOpen);
-    setIsScrolled(isNavOpen ? false : true);
+  const onAppRoute = isRouteActive('/app');
+  const onPayRoute = isRouteActive('/pay');
+  const onShopRoute = isRouteActive('/shop');
+  const hasLayoutSwitcher = onAppRoute || onPayRoute || onShopRoute;
+
+  const activeVariant: LayoutVariant = onPayRoute
+    ? payLayout
+    : onShopRoute
+      ? shopLayout
+      : appLayout;
+
+  const handleSelectVariant = (variant: LayoutVariant) => {
+    if (onPayRoute) setPayLayout(variant);
+    else if (onShopRoute) setShopLayout(variant);
+    else setAppLayout(variant);
+  };
+
+  const renderPill = (item: { href: string; label: string }) => {
+    const active = isRouteActive(item.href);
+    return (
+      <a
+        key={item.href}
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        onClick={(e) => {
+          if (
+            onNavigate &&
+            !e.metaKey &&
+            !e.ctrlKey &&
+            !e.shiftKey &&
+            !e.altKey &&
+            e.button === 0
+          ) {
+            e.preventDefault();
+            onNavigate(item.href);
+          }
+        }}
+        className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap shrink-0 ${
+          active
+            ? 'bg-action-primary text-on-action-primary shadow-xs'
+            : 'text-secondary hover:text-primary hover:bg-surface-subtle'
+        }`}
+      >
+        {item.label}
+      </a>
+    );
   };
 
   return (
     <header
-      id='Header' className={`absolute top-0 z-[60] @container h-[7.5vh] flex w-full justify-between px-4 py-2 text-center align-middle transition-all duration-1000 ${isScrolled ? 'bg-opacity-100' : 'bg-opacity-100 dark:bg-opacity-100'} bg-brand-primary @3xl:hover:bg-opacity-100`}
+      id="Header"
+      className="fixed top-0 inset-x-0 z-[60] h-14 flex w-full items-center justify-between gap-2 px-3 md:px-5 bg-surface/95 backdrop-blur-md border-b border-border text-primary"
     >
-      <div className='items-center justify-center align-middle @3xl:col-span-1 flex'>
-        <h2 className='text-center text-2xl text-black transition-all duration-300 hover:text-accent dark:text-white'>
-          <a href='/' className='align-middle'>{title}</a>
-        </h2>
-      </div>
-      <nav className='hidden items-center justify-center gap-16 align-middle @3xl:col-span-3 @3xl:flex'>
-        {navs.map((nav) => (
-          <a
-            className='text-bold text-base text-black transition duration-300 ease-in-out hover:text-accent dark:text-white'
-            href={`${nav.link}`}
-            key={nav.name}
-          >
-            {nav.name}
-          </a>
-        ))}
-      </nav>
-      <div
-        onClick={toggleNav}
-        className={`z-50 flex w-10 cursor-pointer items-center justify-center text-2xl text-black transition-transform duration-300 @3xl:hidden dark:text-white ${isNavOpen ? 'rotate-180 opacity-100' : 'rotate-0 opacity-50'}`}
+      <a
+        href="/"
+        aria-label={title}
+        className="flex items-center shrink-0 text-primary"
       >
-        {isNavOpen ? <Icon icon={closeIcon} /> : <Icon icon={menuIcon} />}
-      </div>
+        <MarkItLogo className="h-8 md:h-9 w-auto" />
+      </a>
 
-      <div
-        className={`absolute left-0 top-full z-[70] w-full transform bg-surface-brand shadow-md @3xl:hidden ${isNavOpen ? 'scale-y-100' : 'scale-y-0'} origin-top transition-transform duration-300 ease-in-out`}
+      <nav
+        aria-label="Primary MarkIt navigation"
+        className="flex-1 min-w-0 flex items-center md:justify-center gap-1 overflow-x-auto py-1"
       >
-        <nav className='flex flex-col dark:bg-dkbg1'>
-          {navs.map((nav, index) => (
-            <a
-              key={index}
-              href={`${nav.link}`}
-              className='px-6 py-4 text-base text-black dark:bg-dkbg1 dark:text-white'
-            >
-              {nav.name}
-            </a>
-          ))}
-          {user ? (
-            <>
-              <a
-                href='/app'
-                className='px-6 py-4 text-base text-primary dark:text-white'
-              >
-                App
-              </a>
-              <button
-                type='button'
-                onClick={handleLogOut}
-                className={`my-2 mb-4 self-center ${logOutButtonClasses}`}
-              >
-                Log Out
-              </button>
-            </>
-          ) : (
-            <a
-              href='/app'
-              className={`my-2 mb-4 self-center ${logInButtonClasses}`}
-            >
-              Log In
-            </a>
-          )}
-        </nav>
-      </div>
-      <div className='hidden @3xl:col-span-1 @3xl:flex justify-center items-center align-middle gap-3'>
-        <a
-          href='/app'
-          className='transform rounded-xl bg-tertiary px-4 py-2 text-lg transition duration-300 ease-in-out hover:scale-110 hover:bg-accent'
-        >
-          App
-        </a>
-        {user && (
-          <button
-            type='button'
-            onClick={handleLogOut}
-            className={logOutButtonClasses}
+        {CONSUMER_NAV_LINKS.map(renderPill)}
+        <span className="h-4 w-px bg-border shrink-0 mx-0.5" aria-hidden="true" />
+        {ENTERPRISE_NAV_LINKS.map(renderPill)}
+      </nav>
+
+      <div className="shrink-0 flex items-center gap-1.5">
+        {hasLayoutSwitcher && (
+          <div
+            role="group"
+            aria-label="Quick layout switcher"
+            className="hidden sm:inline-flex items-center gap-0.5 bg-surface-subtle border border-border rounded-xl p-0.5"
           >
-            Log Out
+            <span className="px-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
+              Layout
+            </span>
+            {LAYOUT_OPTIONS.map((variant) => {
+              const active = activeVariant === variant;
+              return (
+                <button
+                  key={variant}
+                  type="button"
+                  onClick={() => handleSelectVariant(variant)}
+                  aria-pressed={active}
+                  className={`px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    active
+                      ? 'bg-action-primary text-on-action-primary shadow-xs'
+                      : 'text-secondary hover:text-primary'
+                  }`}
+                >
+                  {variant}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+          title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+          className={subtleBtnClasses}
+        >
+          {isDark ? '☀️' : '🌙'}
+        </button>
+
+        {onAppRoute && (user || demoUserActive) && (
+          <button
+            type="button"
+            onClick={handleSignOutClick}
+            className={subtleBtnClasses}
+          >
+            Sign Out
           </button>
         )}
       </div>

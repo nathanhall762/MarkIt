@@ -1,0 +1,41 @@
+---
+import "../index.css";
+import {
+  MarkItUnifiedShell,
+  type PlatformRoute,
+} from "../components/shell/MarkItUnifiedShell";
+
+interface Props {
+  title: string;
+  metaDescription: string;
+  initialRoute: PlatformRoute;
+}
+
+const { title, metaDescription, initialRoute } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" class="font-sans">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content={metaDescription} />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <script>
+      if (
+        localStorage.theme === "dark" ||
+        (!("theme" in localStorage) &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches)
+      ) {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+    </script>
+  </head>
+  <body class="bg-page text-primary antialiased min-h-screen">
+    <MarkItUnifiedShell initialRoute={initialRoute} client:only="react" />
+  </body>
+</html>
