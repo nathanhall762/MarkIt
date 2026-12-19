@@ -137,49 +137,56 @@ const CardList: React.FC<CardListProps> = ({ userId }) => {
       id="CardList"
       className="flex w-full flex-1 min-h-0 flex-col items-center gap-3 px-4 pt-3 pb-6 overflow-y-auto"
     >
-      <VaultLayoutSwitcher active={appLayout} onChange={setAppLayout} />
+      <div className="w-full max-w-sm sm:hidden">
+        <VaultLayoutSwitcher active={appLayout} onChange={setAppLayout} />
+      </div>
 
-      {/* Compact Vault Toolbar: Search, Credit Link & Filter */}
-      <div className="w-full max-w-sm bg-surface border border-border rounded-2xl p-2.5 shadow-sm space-y-2 text-xs">
+      {/* Slim Search Bar (full status tabs live inside drill-down Level 2 or B/C) */}
+      <div className="w-full max-w-sm space-y-2 text-xs">
         <div className="flex items-center gap-2">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search items or QR tag..."
-            className="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-border bg-surface-subtle text-xs text-primary"
+            className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-border bg-surface text-xs text-primary shadow-xs"
           />
-          <a
-            href="/pay"
-            className="px-2.5 py-1.5 rounded-xl bg-success-background text-success border border-border font-bold hover:opacity-90 shrink-0 whitespace-nowrap"
-          >
-            💵 ${rentCreditBalance.toFixed(0)} Credit ▸
-          </a>
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="px-2.5 py-2 rounded-xl border border-border bg-surface text-xs font-bold text-secondary hover:text-primary cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
         </div>
 
-        <div className="grid grid-cols-4 gap-1 bg-surface-subtle p-1 rounded-xl border border-border text-[11px]">
-          {(
-            [
-              { id: 'all', label: `All (${items.length})` },
-              { id: 'store', label: '🔒 Stored' },
-              { id: 'sell', label: '🏷️ Sell' },
-              { id: 'rent', label: '🔄 Rent' },
-            ] as const
-          ).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setActionFilter(f.id)}
-              className={`py-1 rounded-lg font-semibold transition cursor-pointer ${
-                actionFilter === f.id
-                  ? 'bg-action-primary text-on-action-primary shadow-xs'
-                  : 'text-secondary hover:text-primary'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        {appLayout !== 'A' && (
+          <div className="grid grid-cols-4 gap-1 bg-surface-subtle p-1 rounded-xl border border-border text-[11px]">
+            {(
+              [
+                { id: 'all', label: `All (${items.length})` },
+                { id: 'store', label: '🔒 Stored' },
+                { id: 'sell', label: '🏷️ Sell' },
+                { id: 'rent', label: '🔄 Rent' },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setActionFilter(f.id)}
+                className={`py-1 rounded-lg font-semibold transition cursor-pointer ${
+                  actionFilter === f.id
+                    ? 'bg-action-primary text-on-action-primary shadow-xs'
+                    : 'text-secondary hover:text-primary'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {filteredItems.length === 0 ? (

@@ -1,24 +1,9 @@
 ---
-import LayoutWebsite from '../layouts/LayoutWebsite.astro';
-import Hero from '../components/website/Hero';
-import AboutCard from '../components/website/AboutCard';
+import UnifiedPlatformLayout from "../layouts/UnifiedPlatformLayout.astro";
 ---
 
-<LayoutWebsite
-  title='MarkIt Storage'
-  metaDescription='MarkItStorage Homepage'>
-  <main>
-    <Hero
-      welcomeText='Welcome text'
-      tagline='Tagline. Be mindful about what hero images you use.'
-      backgroundImages={['https://placehold.co/300x800']}
-      slideTime={5000}
-    />
-    <AboutCard
-      aboutTitle='About Title Text'
-      aboutBody='This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long.'
-      linkText='See our work'
-      linkUrl='/commercials'
-    />
-  </main>
-</LayoutWebsite>
+<UnifiedPlatformLayout
+  title="MarkIt Storage"
+  metaDescription="Zero-knowledge QR storage vault, unit & gate pass, marketplace, and operator CRM."
+  initialRoute="/app"
+/>

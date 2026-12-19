@@ -121,7 +121,7 @@ export const PortalHeaderBar: React.FC<PortalHeaderBarProps> = ({
   return (
     <header className="bg-surface border border-border rounded-2xl p-4 md:px-5 md:py-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 relative z-40">
       <div className="flex items-center gap-4 min-w-0">
-        <a href="/" className="flex items-center shrink-0 text-primary">
+        <a href="/app" className="flex items-center shrink-0 text-primary">
           <MarkItLogo className="h-10 w-auto" />
         </a>
 

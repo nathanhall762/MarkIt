@@ -79,7 +79,7 @@ const ItemPageContainer: React.FC<ItemPageContainerProps> = ({
           className="px-3 py-1.5 rounded-xl bg-surface border border-border text-xs font-bold text-primary hover:bg-surface-subtle flex items-center gap-1.5 shadow-sm cursor-pointer"
         >
           <Icon icon="tabler:arrow-left" height={16} width={16} />
-          <span>Back to Vault</span>
+          <span>Back to Unit</span>
         </button>
         <span className="text-xs font-mono text-secondary">{itemID}</span>
       </div>

@@ -275,7 +275,7 @@ const MyApp: React.FC = () => {
   return (
     <div
       id="MyApp"
-      className="relative mx-auto box-border h-dvh max-h-dvh w-full overflow-hidden bg-page pt-14 flex flex-col"
+      className="relative mx-auto box-border h-dvh max-h-dvh w-full overflow-hidden bg-page pt-24 flex flex-col"
     >
       {inBuilder && (
         <div className="px-4 py-2 bg-surface border-b border-border flex items-center justify-between text-xs z-30">

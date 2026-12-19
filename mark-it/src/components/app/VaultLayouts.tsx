@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { Collection } from '../../StateStore';
 import type { Item } from '../../types/item';
 import type { LayoutVariant } from '../../lib/vaultStore';
@@ -8,7 +8,7 @@ const APP_LAYOUT_OPTIONS: Array<{
   label: string;
   tagline: string;
 }> = [
-  { id: 'A', label: 'A · Spatial Bins', tagline: 'Physical totes & unit shelf map' },
+  { id: 'A', label: 'A · Unit Drill-Down', tagline: 'Unit › Tote › Items › Detail' },
   { id: 'B', label: 'B · Asset Ledger', tagline: 'Valuation & rent-offset sheet' },
   { id: 'C', label: 'C · Lens Stream', tagline: 'Snap-first visual photo feed' },
 ];
@@ -24,7 +24,7 @@ export const VaultLayoutSwitcher: React.FC<{
     <div className="w-full max-w-sm bg-surface border border-border rounded-2xl p-2 shadow-sm space-y-1.5">
       <div className="flex items-center justify-between px-1.5">
         <span className="text-[11px] font-bold uppercase tracking-wider text-secondary">
-          Vault Layout Paradigm
+          Unit View
         </span>
         <span className="text-[11px] font-medium text-brand-primary">
           {activeOption.tagline}
@@ -87,7 +87,7 @@ function getActionBadge(actionType: string) {
       };
     default:
       return {
-        label: 'Stored in Vault',
+        label: 'Stored in Unit',
         short: 'STORED',
         classes: 'bg-surface-subtle text-secondary border border-border',
       };
@@ -128,15 +128,19 @@ function inferBinGroup(item: Item): {
   };
 }
 
-/** Layout A: Physical Storage & Tote Bin Twins */
+/** Layout A: Clean Drill-Down Explorer (Unit › Tote › Item › Detail) */
 export const SpatialBinsView: React.FC<SharedVaultViewProps> = ({
   items,
   collections,
   selectedCollection,
+  rentCreditBalance,
   onOpenItem,
   onQuickAction,
   onStartScan,
 }) => {
+  const [selectedBinCode, setSelectedBinCode] = useState<string | null>(null);
+  const [itemFilter, setItemFilter] = useState<'all' | 'store' | 'sell' | 'rent'>('all');
+
   const activeCol = useMemo(
     () =>
       collections.find(
@@ -162,109 +166,245 @@ export const SpatialBinsView: React.FC<SharedVaultViewProps> = ({
     return Array.from(groups.values());
   }, [items]);
 
+  const totalValue = useMemo(
+    () => items.reduce((sum, it) => sum + getDisplayPrice(it), 0),
+    [items],
+  );
+
+  const activeBin =
+    selectedBinCode && selectedBinCode !== 'ALL'
+      ? groupedBins.find((b) => b.binCode === selectedBinCode) ?? null
+      : null;
+
+  const visibleItems = useMemo(() => {
+    const base =
+      selectedBinCode === 'ALL'
+        ? items
+        : activeBin
+          ? activeBin.items
+          : [];
+    if (itemFilter === 'all') return base;
+    return base.filter((it) => (it.actionType || 'store') === itemFilter);
+  }, [selectedBinCode, activeBin, items, itemFilter]);
+
+  const unitLabel =
+    activeCol?.unitNumber || activeCol?.collectionName || 'Unit B-104';
+
   return (
     <div className="w-full max-w-sm space-y-3">
-      {/* Unit Digital Twin Header */}
-      <div className="bg-surface border border-border rounded-2xl p-3.5 shadow-sm space-y-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="inline-block w-2 h-2 rounded-full bg-brand-primary" />
-              <span className="text-[11px] font-bold uppercase tracking-wider text-brand-primary">
-                Physical Unit Twin
-              </span>
-            </div>
-            <h3 className="text-sm font-bold text-primary mt-0.5">
-              {activeCol?.facilityName || 'Tulsa MidTown Storage'} ·{' '}
-              {activeCol?.unitNumber || activeCol?.collectionName || 'Unit B-104'}
-            </h3>
-            <p className="text-[11px] text-secondary">
-              {groupedBins.length} active QR tote{groupedBins.length === 1 ? '' : 's'} mapped · Private zero-knowledge view
-            </p>
+      {/* Breadcrumb Drill-Down Header */}
+      <div className="flex items-center justify-between gap-2 px-1 text-xs">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {selectedBinCode && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedBinCode(null);
+                setItemFilter('all');
+              }}
+              className="px-2 py-1 rounded-lg bg-surface border border-border font-bold text-primary hover:bg-surface-subtle transition cursor-pointer shrink-0"
+            >
+              ‹ Back
+            </button>
+          )}
+          <div className="flex items-center gap-1 min-w-0 truncate">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedBinCode(null);
+                setItemFilter('all');
+              }}
+              className={`font-bold truncate cursor-pointer ${
+                selectedBinCode
+                  ? 'text-brand-primary hover:underline'
+                  : 'text-primary'
+              }`}
+            >
+              {unitLabel}
+            </button>
+            {selectedBinCode && (
+              <>
+                <span className="text-secondary">›</span>
+                <span className="font-bold text-primary truncate">
+                  {selectedBinCode === 'ALL' ? 'All Items' : selectedBinCode}
+                </span>
+              </>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={onStartScan}
-            className="shrink-0 px-3 py-1.5 rounded-xl bg-action-primary hover:bg-action-primary-hover text-on-action-primary text-xs font-bold transition cursor-pointer"
-          >
-            + Scan Tote
-          </button>
         </div>
 
-        {/* Visual Tote Floorplan Strip */}
-        <div className="grid grid-cols-3 gap-1.5 pt-1">
-          {['TOTE A-12', 'TOTE B-04', 'TOTE C-09'].map((code) => {
-            const count =
-              groupedBins.find((b) => b.binCode === code)?.items.length ?? 0;
-            return (
-              <div
-                key={code}
-                className={`rounded-xl px-2 py-1.5 border text-center ${
-                  count > 0
-                    ? 'bg-surface-brand border-brand-primary text-primary'
-                    : 'bg-surface-subtle border-border text-disabled'
-                }`}
-              >
-                <div className="text-[10px] font-mono font-bold">{code}</div>
-                <div className="text-[11px] font-semibold">
-                  {count} {count === 1 ? 'item' : 'items'}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <button
+          type="button"
+          onClick={onStartScan}
+          className="shrink-0 px-2.5 py-1 rounded-xl bg-action-primary hover:bg-action-primary-hover text-on-action-primary text-[11px] font-bold transition cursor-pointer"
+        >
+          + Scan
+        </button>
       </div>
 
-      {/* Grouped Tote Containers */}
-      {groupedBins.map((bin) => {
-        const binValue = bin.items.reduce(
-          (sum, it) => sum + getDisplayPrice(it),
-          0,
-        );
-        return (
-          <div
-            key={bin.binCode}
-            className="bg-surface border border-border rounded-2xl overflow-hidden shadow-sm"
-          >
-            <div className="bg-surface-subtle px-3.5 py-2.5 border-b border-border flex items-center justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-md bg-surface-brand text-brand-primary border border-brand-primary text-[10px] font-mono font-bold">
-                    {bin.binCode}
-                  </span>
-                  <span className="text-xs font-bold text-primary">
-                    {bin.binLabel}
-                  </span>
-                </div>
-                <div className="text-[11px] text-secondary mt-0.5">
-                  {bin.zone}
-                </div>
+      {/* LEVEL 1: Tote / Zone Folders */}
+      {!selectedBinCode ? (
+        <div className="space-y-2.5">
+          {/* Unit Overview Summary Tile */}
+          <div className="bg-surface border border-border rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-brand-primary">
+                {activeCol?.facilityName || 'Tulsa MidTown Storage'}
               </div>
-              <div className="text-right">
-                <div className="text-xs font-bold text-primary">
-                  ${binValue.toLocaleString()}
-                </div>
-                <div className="text-[10px] text-secondary">
-                  {bin.items.length} tagged
-                </div>
+              <div className="text-lg font-extrabold text-primary mt-0.5">
+                ${totalValue.toLocaleString()}
+              </div>
+              <div className="text-[11px] text-secondary">
+                {groupedBins.length} totes · {items.length} items cataloged
               </div>
             </div>
+            <a
+              href="/pay"
+              className="px-3 py-2 rounded-xl bg-success-background border border-border text-right shrink-0 hover:opacity-90 transition"
+            >
+              <div className="text-[10px] font-bold uppercase text-success">
+                Rent Credit
+              </div>
+              <div className="text-sm font-extrabold text-success">
+                ${rentCreditBalance.toFixed(0)} ›
+              </div>
+            </a>
+          </div>
 
-            <div className="divide-y divide-border">
-              {bin.items.map((item) => {
+          <div className="text-[11px] font-bold uppercase tracking-wider text-secondary px-1 pt-1">
+            Choose a tote to drill in
+          </div>
+
+          {/* Clickable Tote Folder Cards */}
+          <div className="space-y-2">
+            {groupedBins.map((bin) => {
+              const binValue = bin.items.reduce(
+                (sum, it) => sum + getDisplayPrice(it),
+                0,
+              );
+              const activeCount = bin.items.filter(
+                (it) => it.actionType === 'sell' || it.actionType === 'rent',
+              ).length;
+
+              return (
+                <button
+                  key={bin.binCode}
+                  type="button"
+                  onClick={() => setSelectedBinCode(bin.binCode)}
+                  className="w-full bg-surface hover:bg-surface-subtle border border-border hover:border-brand-primary rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-surface-brand border border-brand-primary flex items-center justify-center text-lg shrink-0">
+                      📦
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-extrabold text-primary truncate">
+                          {bin.binLabel}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-secondary mt-0.5 truncate">
+                        <span className="font-mono font-bold text-brand-primary">
+                          {bin.binCode}
+                        </span>{' '}
+                        · {bin.zone}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-1 text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-surface-subtle border border-border font-semibold text-primary">
+                          {bin.items.length} {bin.items.length === 1 ? 'item' : 'items'}
+                        </span>
+                        {activeCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded bg-success-background border border-border font-bold text-success">
+                            {activeCount} listed
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-sm font-extrabold text-primary">
+                      ${binValue.toLocaleString()}
+                    </span>
+                    <span className="text-lg font-bold text-secondary">›</span>
+                  </div>
+                </button>
+              );
+            })}
+
+            {/* Browse All Items Row */}
+            <button
+              type="button"
+              onClick={() => setSelectedBinCode('ALL')}
+              className="w-full bg-surface-subtle hover:bg-surface border border-border rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-primary transition cursor-pointer"
+            >
+              <span>View all {items.length} items in {unitLabel}</span>
+              <span className="text-base text-secondary">›</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        /* LEVEL 2: Items inside Selected Tote (tap item → Level 3 ItemPage) */
+        <div className="space-y-2.5">
+          {activeBin && (
+            <div className="bg-surface-subtle border border-border rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+              <div className="min-w-0">
+                <div className="font-extrabold text-primary truncate">
+                  {activeBin.binLabel}
+                </div>
+                <div className="text-[11px] text-secondary">
+                  {activeBin.zone}
+                </div>
+              </div>
+              <span className="px-2 py-0.5 rounded-md bg-surface-brand text-brand-primary border border-brand-primary font-mono text-[10px] font-bold shrink-0">
+                {activeBin.binCode}
+              </span>
+            </div>
+          )}
+
+          {/* Contextual Status Filter */}
+          <div className="grid grid-cols-4 gap-1 bg-surface-subtle p-1 rounded-xl border border-border text-[11px]">
+            {(
+              [
+                { id: 'all', label: 'All' },
+                { id: 'store', label: 'Stored' },
+                { id: 'sell', label: 'Sell' },
+                { id: 'rent', label: 'Rent' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setItemFilter(tab.id)}
+                className={`py-1 rounded-lg font-bold transition cursor-pointer ${
+                  itemFilter === tab.id
+                    ? 'bg-action-primary text-on-action-primary shadow-xs'
+                    : 'text-secondary hover:text-primary'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {visibleItems.length === 0 ? (
+            <div className="bg-surface border border-dashed border-border rounded-2xl p-6 text-center text-xs text-secondary">
+              No items match this status in this tote.
+            </div>
+          ) : (
+            <div className="bg-surface border border-border rounded-2xl divide-y divide-border overflow-hidden shadow-sm">
+              {visibleItems.map((item) => {
                 const badge = getActionBadge(item.actionType);
                 const price = getDisplayPrice(item);
                 const thumb = item.itemDetails.photos?.[0];
                 const qr = item.itemDetails.QRCode;
+
                 return (
-                  <div
-                    key={qr}
-                    className="p-3 flex items-center gap-3 hover:bg-surface-subtle transition"
-                  >
+                  <div key={qr} className="p-3 space-y-2">
                     <button
                       type="button"
                       onClick={() => onOpenItem(qr)}
-                      className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
+                      className="w-full flex items-center gap-3 text-left cursor-pointer group"
                     >
                       {thumb ? (
                         <img
@@ -278,7 +418,7 @@ export const SpatialBinsView: React.FC<SharedVaultViewProps> = ({
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-primary truncate">
+                        <div className="text-xs font-extrabold text-primary truncate group-hover:text-brand-primary transition">
                           {item.itemDetails.title}
                         </div>
                         <div className="flex items-center gap-1.5 mt-1 flex-wrap">
@@ -292,36 +432,37 @@ export const SpatialBinsView: React.FC<SharedVaultViewProps> = ({
                           </span>
                         </div>
                       </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-xs font-extrabold text-primary">
+                          ${price}
+                        </span>
+                        <span className="text-base text-secondary">›</span>
+                      </div>
                     </button>
 
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className="text-xs font-bold text-primary">
-                        ${price}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        {(['store', 'sell', 'rent'] as const).map((mode) => (
-                          <button
-                            key={mode}
-                            type="button"
-                            onClick={() => onQuickAction(qr, mode)}
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase transition cursor-pointer ${
-                              item.actionType === mode
-                                ? 'bg-action-primary text-on-action-primary'
-                                : 'bg-surface-subtle text-secondary hover:text-primary border border-border'
-                            }`}
-                          >
-                            {mode === 'store' ? 'Keep' : mode}
-                          </button>
-                        ))}
-                      </div>
+                    <div className="grid grid-cols-3 gap-1 pt-0.5">
+                      {(['store', 'sell', 'rent'] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => onQuickAction(qr, mode)}
+                          className={`py-1 rounded-lg text-[10px] font-bold uppercase transition cursor-pointer ${
+                            item.actionType === mode
+                              ? 'bg-action-primary text-on-action-primary'
+                              : 'bg-surface-subtle text-secondary hover:text-primary border border-border'
+                          }`}
+                        >
+                          {mode === 'store' ? 'Keep Stored' : mode === 'sell' ? 'Sell (0%)' : 'Rent Out'}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 );
               })}
             </div>
-          </div>
-        );
-      })}
+          )}
+        </div>
+      )}
     </div>
   );
 };

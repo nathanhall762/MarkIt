@@ -183,7 +183,7 @@ export const MarkItUnifiedShell: React.FC<{ initialRoute: PlatformRoute }> = ({
         </div>
       ) : routePath === '/pay' ? (
         <>
-          <main className="min-h-screen bg-page text-primary">
+          <main className="min-h-screen bg-page text-primary pt-10">
             <TenantPayPass key={routeKey} />
           </main>
           <Footer
@@ -197,7 +197,7 @@ export const MarkItUnifiedShell: React.FC<{ initialRoute: PlatformRoute }> = ({
         </>
       ) : routePath === '/shop' ? (
         <>
-          <main className="min-h-screen bg-page text-primary">
+          <main className="min-h-screen bg-page text-primary pt-10">
             <ShopMarketplace key={routeKey} />
           </main>
           <Footer

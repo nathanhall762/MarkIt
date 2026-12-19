@@ -17,16 +17,37 @@ interface HeaderProps {
   onNavigate?: (href: string) => void;
 }
 
-const CONSUMER_NAV_LINKS = [
-  { href: '/app', label: '📦 1. Vault' },
-  { href: '/pay', label: '🔑 2. Unit Pass' },
-  { href: '/shop', label: '🛒 3. Shop' },
+const ROLE_VIEWS = [
+  {
+    id: 'client',
+    href: '/app',
+    label: 'Client View',
+    matches: ['/app', '/pay', '/shop'],
+  },
+  {
+    id: 'owner',
+    href: '/facility',
+    label: 'Storage Owner View',
+    matches: ['/facility'],
+  },
+  {
+    id: 'partner',
+    href: '/reseller',
+    label: 'Partner View',
+    matches: ['/reseller'],
+  },
+  {
+    id: 'admin',
+    href: '/admin',
+    label: 'Admin View',
+    matches: ['/admin'],
+  },
 ];
 
-const ENTERPRISE_NAV_LINKS = [
-  { href: '/facility', label: '🏢 CRM' },
-  { href: '/admin', label: '🏛️ Admin' },
-  { href: '/reseller', label: '🤝 VAR' },
+const CLIENT_SUB_LINKS = [
+  { href: '/app', label: '📦 My Storage Unit' },
+  { href: '/pay', label: '🔑 Pay & Gate Pass' },
+  { href: '/shop', label: '🛒 Shop' },
 ];
 
 const LAYOUT_OPTIONS: LayoutVariant[] = ['A', 'B', 'C'];
@@ -111,7 +132,7 @@ const Header: React.FC<HeaderProps> = ({
   const onAppRoute = isRouteActive('/app');
   const onPayRoute = isRouteActive('/pay');
   const onShopRoute = isRouteActive('/shop');
-  const hasLayoutSwitcher = onAppRoute || onPayRoute || onShopRoute;
+  const inClientView = onAppRoute || onPayRoute || onShopRoute;
 
   const activeVariant: LayoutVariant = onPayRoute
     ? payLayout
@@ -125,65 +146,117 @@ const Header: React.FC<HeaderProps> = ({
     else setAppLayout(variant);
   };
 
-  const renderPill = (item: { href: string; label: string }) => {
-    const active = isRouteActive(item.href);
-    return (
-      <a
-        key={item.href}
-        href={item.href}
-        aria-current={active ? 'page' : undefined}
-        onClick={(e) => {
-          if (
-            onNavigate &&
-            !e.metaKey &&
-            !e.ctrlKey &&
-            !e.shiftKey &&
-            !e.altKey &&
-            e.button === 0
-          ) {
-            e.preventDefault();
-            onNavigate(item.href);
-          }
-        }}
-        className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap shrink-0 ${
-          active
-            ? 'bg-action-primary text-on-action-primary shadow-xs'
-            : 'text-secondary hover:text-primary hover:bg-surface-subtle'
-        }`}
-      >
-        {item.label}
-      </a>
-    );
+  const handleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) => {
+    if (
+      onNavigate &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.shiftKey &&
+      !e.altKey &&
+      e.button === 0
+    ) {
+      e.preventDefault();
+      onNavigate(href);
+    }
   };
 
   return (
     <header
       id="Header"
-      className="fixed top-0 inset-x-0 z-[60] h-14 flex w-full items-center justify-between gap-2 px-3 md:px-5 bg-surface/95 backdrop-blur-md border-b border-border text-primary"
+      className="fixed top-0 inset-x-0 z-[60] w-full bg-surface/95 backdrop-blur-md border-b border-border text-primary"
     >
-      <a
-        href="/"
-        aria-label={title}
-        className="flex items-center shrink-0 text-primary"
-      >
-        <MarkItLogo className="h-8 md:h-9 w-auto" />
-      </a>
+      {/* Primary Row: 4 Clear Role Views */}
+      <div className="h-14 flex w-full items-center justify-between gap-2 px-3 md:px-5">
+        <a
+          href="/app"
+          aria-label={title}
+          onClick={(e) => handleLinkClick(e, '/app')}
+          className="flex items-center shrink-0 text-primary"
+        >
+          <MarkItLogo className="h-8 md:h-9 w-auto" />
+        </a>
 
-      <nav
-        aria-label="Primary MarkIt navigation"
-        className="flex-1 min-w-0 flex items-center md:justify-center gap-1 overflow-x-auto py-1"
-      >
-        {CONSUMER_NAV_LINKS.map(renderPill)}
-        <span className="h-4 w-px bg-border shrink-0 mx-0.5" aria-hidden="true" />
-        {ENTERPRISE_NAV_LINKS.map(renderPill)}
-      </nav>
+        <nav
+          aria-label="MarkIt role views"
+          className="flex-1 min-w-0 flex items-center md:justify-center gap-1 overflow-x-auto py-1"
+        >
+          {ROLE_VIEWS.map((view) => {
+            const active = view.matches.some((m) => isRouteActive(m));
+            return (
+              <a
+                key={view.id}
+                href={view.href}
+                aria-current={active ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, view.href)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-action-primary text-on-action-primary shadow-xs'
+                    : 'text-secondary hover:text-primary hover:bg-surface-subtle'
+                }`}
+              >
+                {view.label}
+              </a>
+            );
+          })}
+        </nav>
 
-      <div className="shrink-0 flex items-center gap-1.5">
-        {hasLayoutSwitcher && (
+        <div className="shrink-0 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            className={subtleBtnClasses}
+          >
+            {isDark ? '☀️' : '🌙'}
+          </button>
+
+          {onAppRoute && (user || demoUserActive) && (
+            <button
+              type="button"
+              onClick={handleSignOutClick}
+              className={subtleBtnClasses}
+            >
+              Sign Out
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Secondary Sub-Bar: Client View Tabs + Pinned Layout A/B/C */}
+      {inClientView && (
+        <div className="h-10 border-t border-border bg-surface-subtle/80 px-3 md:px-5 flex items-center justify-between gap-2">
+          <nav
+            aria-label="Client view sections"
+            className="flex items-center gap-1 overflow-x-auto"
+          >
+            {CLIENT_SUB_LINKS.map((link) => {
+              const active = isRouteActive(link.href);
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, link.href)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-surface border border-border text-brand-primary shadow-xs'
+                      : 'text-secondary hover:text-primary'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
+          </nav>
+
           <div
             role="group"
             aria-label="Quick layout switcher"
-            className="hidden sm:inline-flex items-center gap-0.5 bg-surface-subtle border border-border rounded-xl p-0.5"
+            className="hidden sm:inline-flex items-center gap-0.5 bg-surface border border-border rounded-lg p-0.5 shrink-0"
           >
             <span className="px-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
               Layout
@@ -196,7 +269,7 @@ const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={() => handleSelectVariant(variant)}
                   aria-pressed={active}
-                  className={`px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
                     active
                       ? 'bg-action-primary text-on-action-primary shadow-xs'
                       : 'text-secondary hover:text-primary'
@@ -207,28 +280,8 @@ const Header: React.FC<HeaderProps> = ({
               );
             })}
           </div>
-        )}
-
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-          title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-          className={subtleBtnClasses}
-        >
-          {isDark ? '☀️' : '🌙'}
-        </button>
-
-        {onAppRoute && (user || demoUserActive) && (
-          <button
-            type="button"
-            onClick={handleSignOutClick}
-            className={subtleBtnClasses}
-          >
-            Sign Out
-          </button>
-        )}
-      </div>
+        </div>
+      )}
     </header>
   );
 };

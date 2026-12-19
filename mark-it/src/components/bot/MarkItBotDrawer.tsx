@@ -44,7 +44,7 @@ interface MarkItBotDrawerProps {
 }
 
 const ROUTE_LABELS: Record<PlatformRoute, string> = {
-  '/app': '/app · Vault',
+  '/app': '/app · My Storage Unit',
   '/pay': '/pay · Unit Pass',
   '/shop': '/shop · Marketplace',
   '/facility': '/facility · CRM',

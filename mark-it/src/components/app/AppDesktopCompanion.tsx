@@ -8,8 +8,8 @@ const VAULT_PARADIGMS: Array<{
 }> = [
   {
     id: 'A',
-    title: 'A · Spatial Bins',
-    desc: 'Physical tote map & shelf twin for locating gear fast.',
+    title: 'A · Unit Drill-Down',
+    desc: 'Step through Unit › Tote › Items › Detail.',
   },
   {
     id: 'B',
@@ -29,17 +29,17 @@ export const AppDesktopCompanion: React.FC = () => {
   const rentCreditBalance = useVaultStore((s) => s.rentCreditBalance);
 
   return (
-    <aside className="hidden xl:flex flex-col justify-center items-end pr-8 pt-14 h-dvh">
+    <aside className="hidden xl:flex flex-col justify-center items-end pr-8 pt-24 h-dvh">
       <div className="w-72 bg-surface border border-border rounded-2xl p-4 shadow-sm space-y-3.5 text-primary">
         <div className="space-y-1">
           <div className="text-[11px] font-bold uppercase tracking-wider text-brand-primary">
-            Consumer Step 1 of 3
+            Client View
           </div>
           <h2 className="text-sm font-extrabold text-primary">
-            1. Tenant Vault (/app)
+            My Storage Unit
           </h2>
           <p className="text-xs text-secondary leading-relaxed">
-            Mobile phone frame → compare 3 distinct UI paradigms side-by-side.
+            Compare 3 views for browsing and organizing your unit.
           </p>
         </div>
 
