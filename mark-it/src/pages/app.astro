@@ -1,13 +1,9 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import MyApp from '../components/MyApp.tsx';
+import UnifiedPlatformLayout from "../layouts/UnifiedPlatformLayout.astro";
 ---
 
-<Layout
-  title='MarkIt App'
-  metaDescription='MarkIt App'>
-  <main>
-    {/* Load the React app immediately so it can handle client-side interactions. */}
-    <MyApp client:load />
-  </main>
-</Layout>
+<UnifiedPlatformLayout
+  title="MarkIt App - MarkItStorage"
+  metaDescription="MarkIt App"
+  initialRoute="/app"
+/>

@@ -1,5 +1,6 @@
 import './PriceSlider.css';
 import useItemBuilderStore from '../StateStore';
+import { generateAiItemInsights } from '../lib/aiValuationEngine';
 
 interface PriceSliderProps {
   min: number;
@@ -16,6 +17,23 @@ const PriceSlider: React.FC<PriceSliderProps> = ({
 }) => {
   const priceRange = useItemBuilderStore((state) => state.priceRange);
   const setPriceRange = useItemBuilderStore((state) => state.setPriceRange);
+  const title = useItemBuilderStore((state) => state.title);
+  const titlePreview = useItemBuilderStore((state) => state.titlePreview);
+  const actionType = useItemBuilderStore((state) => state.actionType);
+  const contextualLabel =
+    actionType === 'store'
+      ? 'Estimated Insurance / Replacement Value'
+      : actionType === 'rent'
+        ? 'Weekend / Daily Rental Rate Range'
+        : actionType === 'sell'
+          ? 'Marketplace Asking Price Range'
+          : instructions;
+  const activeTitle = title || titlePreview || 'Stored Item';
+  const comps = generateAiItemInsights({
+    title: activeTitle,
+    actionType: actionType || 'sell',
+    maxCap: max,
+  });
   const lowerValue = Math.min(Math.max(priceRange[0], min), max - step);
   const upperValue = Math.min(Math.max(priceRange[1], lowerValue + step), max);
   const lowerPercent = ((lowerValue - min) / (max - min)) * 100;
@@ -39,7 +57,26 @@ const PriceSlider: React.FC<PriceSliderProps> = ({
 
   return (
     <div className="flex h-fit w-full flex-col gap-3 py-4 text-left">
-      <h2 className="px-4 text-center text-on-action-primary">{instructions}</h2>
+      <h2 className="px-4 text-center text-sm font-bold text-on-action-primary">
+        {contextualLabel}
+      </h2>
+      <div className="mx-5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-xs text-primary">
+        <button
+          type="button"
+          onClick={() => setPriceRange([comps.marketLow, comps.marketHigh])}
+          className="font-bold text-success hover:underline cursor-pointer"
+        >
+          ✨ Use AI Comps (${comps.marketLow}–${comps.marketHigh})
+        </button>
+        <a
+          href={comps.ebaySoldCompsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-brand-primary hover:underline"
+        >
+          eBay Sold Comps ↗
+        </a>
+      </div>
 
       <div className="grid grid-cols-2 gap-4 px-5">
         <div className="min-w-0">

@@ -1,73 +1,91 @@
 import React, { useEffect, useState } from 'react';
 import ItemPage from './ItemPage.tsx';
 import { Icon } from '@iconify/react';
-import useItemBuilderStore from '../StateStore.tsx';
+import useItemBuilderStore, { useAuthStore } from '../StateStore.tsx';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase.ts';
 import type { Item } from '../types/item.ts';
+import { buildDemoVaultItems } from '../lib/demoVaultItems.ts';
+import { useVaultStore } from '../lib/vaultStore.ts';
 
-const ItemPageContainer: React.FC = () => {
-  const [itemDetails, setItemDetails] = useState<Item | null>(null);
-  const itemPageVisible = useItemBuilderStore((state) => state.itemPageVisible);
+interface ItemPageContainerProps {
+  cureUnitId?: string;
+}
+
+const ItemPageContainer: React.FC<ItemPageContainerProps> = ({
+  cureUnitId,
+}) => {
+  const [remoteItem, setRemoteItem] = useState<Item | null>(null);
   const setItemPageVisible = useItemBuilderStore(
-    (state) => state.setItemPageVisible
+    (state) => state.setItemPageVisible,
   );
   const itemID = useItemBuilderStore((state) => state.itemID);
   const setItemID = useItemBuilderStore((state) => state.setItemID);
+  const userId = useAuthStore((state) => state.user?.uid) || 'demo-tenant';
+  const selectedCollection = useItemBuilderStore(
+    (state) => state.selectedCollection,
+  );
+
+  const localVaultItem = useVaultStore((s) =>
+    s.vaultItems.find((i) => i.itemDetails.QRCode === itemID),
+  );
 
   const handleClose = () => {
     setItemID('');
     setItemPageVisible(false);
-    // remove query params
     const url = new URL(window.location.href);
     url.searchParams.delete('qrCode');
     window.history.pushState({}, '', url.toString());
-    
-
   };
 
   useEffect(() => {
-    // Define an async function to fetch item details
     const fetchItemDetails = async () => {
-      if (!itemID) {
-        console.log('Item ID not set'); // FIXME: this is always triggering
+      if (!itemID) return;
+      if (localVaultItem) {
+        setRemoteItem(null);
         return;
-      }  // Early return if itemID is not set
+      }
 
-      const docRef = doc(db, 'Items', itemID); // Adjust path as needed
+      const demoMatch = buildDemoVaultItems(
+        userId,
+        selectedCollection || 'col-b104',
+      ).find((d) => d.itemDetails.QRCode === itemID);
+
       try {
-        const docSnap = await getDoc(docRef);
+        const docSnap = await getDoc(doc(db, 'Items', itemID));
         if (docSnap.exists()) {
-          setItemDetails(docSnap.data() as Item);
-          console.log('Document data:', docSnap.data());
-        } else {
-          console.log('No such document!');
-          // Handle case where document doesn't exist
+          setRemoteItem(docSnap.data() as Item);
+        } else if (demoMatch) {
+          setRemoteItem(demoMatch);
         }
-      } catch (error) {
-        console.error('Error fetching document:', error);
-        // Handle any errors that occur during fetch
+      } catch {
+        if (demoMatch) {
+          setRemoteItem(demoMatch);
+        }
       }
     };
 
     fetchItemDetails();
-  }, [itemID]); // Re-fetch when itemID changes
+  }, [itemID, localVaultItem, userId, selectedCollection]);
+
+  const activeItem = localVaultItem || remoteItem;
+
   return (
-    <div className='absolute z-50 h-[80.5vh] w-full top-[7.5vh] bg-surface-subtle flex items-center justify-center'>
-      {/* Add your other app elements here */}
-      <button
-        onClick={handleClose}
-        className='text-red-500 md:opacity-100 lg:opacity-50 border hover:opacity-100 hover:text-red-700 w-fit bg-surface-subtle p-2 rounded-full absolute left-0 bottom-1 m-2 z-50'>
-        <Icon
-          icon='tabler:arrow-left'
-          height={24}
-          width={24}
-        />
-      </button>
-      {itemDetails && (
-        <ItemPage
-          {...itemDetails}
-        />
+    <div className="absolute inset-x-0 top-14 bottom-0 z-50 bg-page flex flex-col items-center overflow-y-auto pb-8">
+      <div className="w-full max-w-lg px-4 pt-3 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={handleClose}
+          className="px-3 py-1.5 rounded-xl bg-surface border border-border text-xs font-bold text-primary hover:bg-surface-subtle flex items-center gap-1.5 shadow-sm cursor-pointer"
+        >
+          <Icon icon="tabler:arrow-left" height={16} width={16} />
+          <span>Back to Vault</span>
+        </button>
+        <span className="text-xs font-mono text-secondary">{itemID}</span>
+      </div>
+
+      {activeItem && (
+        <ItemPage {...activeItem} isOwner={true} cureUnitId={cureUnitId} />
       )}
     </div>
   );

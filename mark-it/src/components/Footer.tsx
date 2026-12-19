@@ -3,7 +3,6 @@ import facebookIcon from '@iconify/icons-mdi/facebook';
 import twitterIcon from '@iconify/icons-mdi/twitter';
 import instagramIcon from '@iconify/icons-mdi/instagram';
 
-
 const iconMap = {
   facebook: facebookIcon,
   twitter: twitterIcon,
@@ -28,49 +27,61 @@ const Footer: React.FC<Props> = ({
   phone,
   socials,
 }) => {
-  const getIconFromSocialsType = (type: string) => iconMap[type as 'facebook' | 'twitter' | 'instagram'];
+  const getIconFromSocialsType = (type: string) =>
+    iconMap[type as 'facebook' | 'twitter' | 'instagram'];
+
   return (
-    <footer className='bg-ltbg1 pb-8 pt-16 text-center text-black lg:px-48 dark:bg-dkbg1 dark:text-white'>
-      <div className='flex flex-col items-center justify-evenly lg:flex-row lg:justify-between'>
-        <div className='hidden lg:block'>
-          {address && <p className='text-left'>{address}</p>}
-          {email && <p className='text-left'>{email}</p>}
-          <p className='text-left'>{phone}</p>
+    <footer className="bg-surface border-t border-border py-10 px-6 text-primary">
+      <div className="max-w-6xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div className="space-y-1 text-xs text-secondary text-center lg:text-left">
+          <div className="text-sm font-bold text-primary">MarkItStorage</div>
+          {address && <p>{address}</p>}
+          {email && <p>{email}</p>}
+          <p>{phone}</p>
         </div>
-        <div>
-          <nav className='mb-8 flex flex-col items-center gap-2 lg:flex-row lg:justify-end lg:gap-8'>
+
+        <div className="flex flex-col items-center lg:items-end gap-4">
+          <nav className="flex flex-wrap items-center justify-center lg:justify-end gap-5 text-xs font-semibold">
             {navs.map((nav) => (
-              <a className='hover:text-accent' href={`${nav.link}`} key={nav.name}>
+              <a
+                className="text-secondary hover:text-brand-primary transition-colors"
+                href={nav.link}
+                key={nav.link}
+              >
                 {nav.name}
               </a>
             ))}
-            <a href='/contact' className=''>
-              <button className='bg-other transform rounded-xl bg-tertiary px-4 py-2 text-lg text-white transition duration-300 ease-in-out hover:scale-110 hover:bg-accent'>
-                CONTACT US
-              </button>
+            <a
+              href="mailto:support@markitstorage.com"
+              className="px-4 py-2 rounded-xl bg-action-primary hover:bg-action-primary-hover text-on-action-primary text-xs font-bold transition shadow-sm"
+            >
+              Contact Support
             </a>
           </nav>
-          <nav className='mb-8 flex h-10 justify-center gap-4 lg:justify-end lg:gap-8'>
+
+          <div className="flex items-center gap-4">
             {socials.map((social) => (
               <a
                 href={social.link}
                 key={social.type}
-                className='text-4xl text-black dark:text-white hover:text-accent'
+                aria-label={social.type}
+                className="text-secondary hover:text-brand-primary transition-colors"
               >
                 <Icon
                   icon={
                     getIconFromSocialsType(social.type) || 'mdi:alert-circle'
                   }
-                  width='32'
-                  height='32'
+                  width="24"
+                  height="24"
                 />
               </a>
             ))}
-          </nav>
+          </div>
         </div>
       </div>
-      <p className='text-center text-sm text-black text-opacity-50 dark:text-white'>
-        {copyright}
+
+      <p className="max-w-6xl mx-auto mt-6 pt-4 border-t border-border text-center text-xs text-secondary">
+        © {copyright} • Zero-Knowledge Vault &amp; Storage Network
       </p>
     </footer>
   );

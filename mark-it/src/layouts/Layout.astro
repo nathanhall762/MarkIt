@@ -1,7 +1,7 @@
-
 ---
 import "../index.css";
 import Header from "../components/Header";
+import { AppDesktopCompanion } from "../components/app/AppDesktopCompanion";
 
 interface Props {
   title: string;
@@ -11,12 +11,16 @@ interface Props {
 const { title, metaDescription } = Astro.props;
 
 const websiteName = "MarkItStorage";
-const navs = [{ link: "/shop", name: "Shop" }];
+const navs = [
+  { link: "/shop", name: "Marketplace" },
+  { link: "/pay", name: "Unit Pass" },
+  { link: "/facility", name: "Facility CRM" },
+];
 const cta = "Start Marking!";
 ---
 
 <!doctype html>
-<html lang="en" class="font-sans font-light text-white">
+<html lang="en" class="font-sans">
   <head>
     <meta charset="UTF-8" />
     <meta name="description" content={metaDescription} />
@@ -39,25 +43,24 @@ const cta = "Start Marking!";
     <title>{title ? `${title} - ${websiteName}` : websiteName}</title>
   </head>
 
-  <body>
-    <div class="bg-surface presentation-layout">
+  <body class="bg-page text-primary antialiased">
+    <Header
+      title={websiteName}
+      navs={navs.filter((nav) => nav.link !== "/")}
+      cta={cta}
+      client:load
+    />
+    <div class="bg-page text-primary presentation-layout">
       <div class="tutorial-sidebar tutorial-sidebar-left">
-        <!-- Left tutorial content -->
+        <AppDesktopCompanion client:load />
       </div>
 
-      <div class="presentation-content">
-        <Header
-          title={websiteName}
-          navs={navs.filter((nav) => nav.link !== "/")}
-          cta={cta}
-          client:load
-        />
-
+      <div class="presentation-content bg-page md:border-x md:border-border">
         <slot />
       </div>
 
       <div class="tutorial-sidebar tutorial-sidebar-right">
-        <!-- Right tutorial content -->
+        <!-- Right desktop gutter -->
       </div>
     </div>
   </body>

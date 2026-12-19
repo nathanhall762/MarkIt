@@ -1,26 +1,55 @@
-import type { Item } from "../types/item";
+import React, { useState } from 'react';
 
 interface ItemImageCarouselProps {
   photos: string[];
   title: string;
 }
 
-const ItemImageCarousel: React.FC<ItemImageCarouselProps> = ({ photos, title }) => {
+const ItemImageCarousel: React.FC<ItemImageCarouselProps> = ({
+  photos = [],
+  title,
+}) => {
+  const validPhotos = (photos || []).filter(Boolean);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const currentSrc = validPhotos[activeIdx] || validPhotos[0];
+
   return (
-    <div className='flex items-center flex-col mb-4'>
-      <div className='aspect-square bg-slate-100 mb-2'>
-        <img
-          className='w-full h-full object-cover aspect-square'
-          src={photos[0]}
-          alt={title}
-        />
+    <div className="flex flex-col items-center gap-2 w-full">
+      <div className="w-full aspect-square rounded-2xl overflow-hidden bg-surface-subtle border border-border">
+        {currentSrc ? (
+          <img
+            className="w-full h-full object-cover"
+            src={currentSrc}
+            alt={title}
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-xs text-secondary">
+            No Photo Available
+          </div>
+        )}
       </div>
-      <div className='flex justify-center'>
-        <div className='w-4 h-4 bg-dkbg2 dark:bg-ltbg2 border rounded-full mx-0.5'></div>
-        {/* <div className='w-4 h-4 bg-dkbg2 dark:bg-ltbg2 border bg-transparent dark:bg-transparent rounded-full mx-0.5'></div>
-        <div className='w-4 h-4 bg-dkbg2 dark:bg-ltbg2 border bg-transparent dark:bg-transparent rounded-full mx-0.5'></div>
-        <div className='w-4 h-4 bg-dkbg2 dark:bg-ltbg2 border bg-transparent dark:bg-transparent rounded-full mx-0.5'></div> */}
-      </div>
+      {validPhotos.length > 1 && (
+        <div className="flex items-center justify-center gap-1.5">
+          {validPhotos.map((src, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setActiveIdx(idx)}
+              className={`h-10 w-10 rounded-lg overflow-hidden border-2 cursor-pointer transition ${
+                idx === activeIdx
+                  ? 'border-action-primary'
+                  : 'border-border opacity-70 hover:opacity-100'
+              }`}
+            >
+              <img
+                src={src}
+                alt={`${title} view ${idx + 1}`}
+                className="w-full h-full object-cover"
+              />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

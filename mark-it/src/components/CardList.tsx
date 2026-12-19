@@ -1,127 +1,245 @@
-import React, { useEffect, useState } from 'react';
-import { firebaseApp, db } from '../firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import ItemCard from './ItemCard';
-import ListItem from './ListItem';
+import React, { useEffect, useMemo, useState } from 'react';
+import { db } from '../firebase';
+import {
+  collection,
+  doc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+} from 'firebase/firestore';
 import useItemBuilderStore from '../StateStore';
 import type { Item } from '../types/item.ts';
-// Optionally, if `CardList` needs props like `userId` and `collectionId`, define an interface for them
+import { buildDemoVaultItems } from '../lib/demoVaultItems';
+import { useVaultStore } from '../lib/vaultStore';
+import {
+  VaultLayoutSwitcher,
+  SpatialBinsView,
+  AssetLedgerView,
+  LensStreamView,
+} from './app/VaultLayouts';
+
 interface CardListProps {
   userId: string;
 }
 
-const CardList: React.FC<CardListProps> = ({ userId }) => {
-  const [items, setItems] = useState<Item[]>([]);
-  const [isListView, setIsListView] = useState(false);
-  const selectedCollection = useItemBuilderStore(
-    (state) => state.selectedCollection
-  );
-  const collectionId = selectedCollection;
-  const fetchFlag = useItemBuilderStore((state) => state.fetchFlag);
-  const setItemPageVisible = useItemBuilderStore(
-    (state) => state.setItemPageVisible
-  );
-  const setItemID = useItemBuilderStore((state) => state.setItemID);
-  const itemID = useItemBuilderStore((state) => state.itemID);
+type VaultActionFilter = 'all' | 'store' | 'sell' | 'rent';
 
-  const fetchItems = async () => {
-    try {
-      const q = query(
-        collection(db, 'Items'),
-        where('userID', '==', userId),
-        where('itemDetails.collectionName', '==', collectionId)
-      );
-      const querySnapshot = await getDocs(q);
-      const fetchedItems: Item[] = querySnapshot.docs.map((doc) => ({
-        ...doc.data() as Item,
-      }));
-      console.log('fetchedItems', fetchedItems);
-      setItems(fetchedItems);
-    } catch (error) {
-      console.error('Error fetching items:', error);
-      // Handle the error here, e.g. show an error message to the user
-    }
+const CardList: React.FC<CardListProps> = ({ userId }) => {
+  const [remoteItems, setRemoteItems] = useState<Item[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [actionFilter, setActionFilter] = useState<VaultActionFilter>('all');
+
+  const selectedCollection = useItemBuilderStore(
+    (state) => state.selectedCollection,
+  );
+  const fetchFlag = useItemBuilderStore((state) => state.fetchFlag);
+  const setCurrentStep = useItemBuilderStore((state) => state.setCurrentStep);
+  const setItemID = useItemBuilderStore((state) => state.setItemID);
+  const setItemPageVisible = useItemBuilderStore(
+    (state) => state.setItemPageVisible,
+  );
+  const handleOpenItem = (qrCode: string) => {
+    setItemID(qrCode);
+    setItemPageVisible(true);
   };
+  const {
+    vaultItems,
+    collections,
+    rentCreditBalance,
+    vaultProActive,
+    toggleVaultPro,
+    upsertVaultItem,
+    setItemActionType,
+    appLayout,
+    setAppLayout,
+  } = useVaultStore();
+
+  const isDemoUser = userId === 'demo-tenant';
 
   useEffect(() => {
+    if (!userId || isDemoUser || !selectedCollection) {
+      setRemoteItems([]);
+      return;
+    }
+    const fetchItems = async () => {
+      try {
+        const q = query(
+          collection(db, 'Items'),
+          where('userID', '==', userId),
+          where('itemDetails.collectionName', '==', selectedCollection),
+        );
+        const querySnapshot = await getDocs(q);
+        setRemoteItems(querySnapshot.docs.map((d) => d.data() as Item));
+      } catch {
+        setRemoteItems([]);
+      }
+    };
     fetchItems();
-  }, [userId, collectionId, fetchFlag]);
+  }, [userId, selectedCollection, fetchFlag, isDemoUser]);
 
+  const activeColObj = collections.find((c) => c.id === selectedCollection);
+
+  // Merge Firestore & persisted local Vault items for the active collection
+  const items = useMemo(() => {
+    const colMatches = (itemCol: string) => {
+      if (!selectedCollection) return true;
+      return (
+        itemCol === selectedCollection ||
+        (activeColObj && itemCol === activeColObj.collectionName)
+      );
+    };
+
+    const localMatching = vaultItems.filter((i) =>
+      colMatches(i.itemDetails.collectionName),
+    );
+    const seen = new Set(remoteItems.map((i) => i.itemDetails.QRCode));
+    return [
+      ...remoteItems,
+      ...localMatching.filter((i) => !seen.has(i.itemDetails.QRCode)),
+    ];
+  }, [remoteItems, vaultItems, selectedCollection, activeColObj]);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      const act = (item.actionType || 'store').toLowerCase();
+      if (actionFilter !== 'all' && act !== actionFilter) return false;
+      if (!q) return true;
+      return (
+        item.itemDetails.title.toLowerCase().includes(q) ||
+        item.itemDetails.description.toLowerCase().includes(q) ||
+        item.itemDetails.QRCode.toLowerCase().includes(q)
+      );
+    });
+  }, [items, searchQuery, actionFilter]);
+
+  const handleSeedDemoItems = async () => {
+    const targetCol = selectedCollection || 'col-b104';
+    const demo = buildDemoVaultItems(userId, targetCol);
+    demo.forEach((d) => upsertVaultItem(d));
+    if (!isDemoUser) {
+      try {
+        await Promise.all(
+          demo.map((item) =>
+            setDoc(doc(db, 'Items', item.itemDetails.QRCode), item),
+          ),
+        );
+        setRemoteItems(demo);
+      } catch {
+        // Fallback smoothly using local Vault store
+      }
+    }
+  };
 
   return (
     <div
       id="CardList"
-      className="flex w-full self-stretch flex-col justify-top items-center gap-4 pt-24 pb-32 overflow-y-auto"
+      className="flex w-full flex-1 min-h-0 flex-col items-center gap-3 px-4 pt-3 pb-6 overflow-y-auto"
     >
-      {items.map((item) =>
-        isListView ? (
-          <ListItem
-            key={item.itemDetails.QRCode}
-            {...item} // Spread item props
-          />
-        ) : (
-          <ItemCard
-            key={item.itemDetails.QRCode}
-            {...item} // Spread item props
-          />
+      <VaultLayoutSwitcher active={appLayout} onChange={setAppLayout} />
 
-        )
+      {/* Compact Vault Toolbar: Search, Credit Link & Filter */}
+      <div className="w-full max-w-sm bg-surface border border-border rounded-2xl p-2.5 shadow-sm space-y-2 text-xs">
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search items or QR tag..."
+            className="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-border bg-surface-subtle text-xs text-primary"
+          />
+          <a
+            href="/pay"
+            className="px-2.5 py-1.5 rounded-xl bg-success-background text-success border border-border font-bold hover:opacity-90 shrink-0 whitespace-nowrap"
+          >
+            💵 ${rentCreditBalance.toFixed(0)} Credit ▸
+          </a>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1 bg-surface-subtle p-1 rounded-xl border border-border text-[11px]">
+          {(
+            [
+              { id: 'all', label: `All (${items.length})` },
+              { id: 'store', label: '🔒 Stored' },
+              { id: 'sell', label: '🏷️ Sell' },
+              { id: 'rent', label: '🔄 Rent' },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setActionFilter(f.id)}
+              className={`py-1 rounded-lg font-semibold transition cursor-pointer ${
+                actionFilter === f.id
+                  ? 'bg-action-primary text-on-action-primary shadow-xs'
+                  : 'text-secondary hover:text-primary'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filteredItems.length === 0 ? (
+        <div className="w-full max-w-sm bg-surface border border-dashed border-border rounded-2xl p-6 text-center space-y-3 mt-1">
+          <div className="text-2xl">📦</div>
+          <div className="text-sm font-bold text-primary">
+            {items.length === 0 ? 'This bin is empty' : 'No matching items'}
+          </div>
+          <p className="text-xs text-secondary leading-relaxed">
+            {items.length === 0
+              ? 'Tap “Scan / Add Item” below to scan a QR sticker and add items.'
+              : 'Try clearing your search or switching the status filter above.'}
+          </p>
+          {items.length === 0 && (
+            <button
+              type="button"
+              onClick={handleSeedDemoItems}
+              className="px-4 py-2 rounded-xl bg-action-primary hover:bg-action-primary-hover text-on-action-primary text-xs font-bold transition cursor-pointer"
+            >
+              ✨ Load 3 Demo Items &amp; Photos
+            </button>
+          )}
+        </div>
+      ) : appLayout === 'B' ? (
+        <AssetLedgerView
+          items={filteredItems}
+          collections={collections}
+          selectedCollection={selectedCollection}
+          rentCreditBalance={rentCreditBalance}
+          vaultProActive={vaultProActive}
+          onToggleVaultPro={toggleVaultPro}
+          onOpenItem={handleOpenItem}
+          onQuickAction={setItemActionType}
+          onStartScan={() => setCurrentStep('scan-qr')}
+        />
+      ) : appLayout === 'C' ? (
+        <LensStreamView
+          items={filteredItems}
+          collections={collections}
+          selectedCollection={selectedCollection}
+          rentCreditBalance={rentCreditBalance}
+          vaultProActive={vaultProActive}
+          onToggleVaultPro={toggleVaultPro}
+          onOpenItem={handleOpenItem}
+          onQuickAction={setItemActionType}
+          onStartScan={() => setCurrentStep('scan-qr')}
+        />
+      ) : (
+        <SpatialBinsView
+          items={filteredItems}
+          collections={collections}
+          selectedCollection={selectedCollection}
+          rentCreditBalance={rentCreditBalance}
+          vaultProActive={vaultProActive}
+          onToggleVaultPro={toggleVaultPro}
+          onOpenItem={handleOpenItem}
+          onQuickAction={setItemActionType}
+          onStartScan={() => setCurrentStep('scan-qr')}
+        />
       )}
-      <button
-        onClick={() => setIsListView(!isListView)}
-        className='absolute bottom-[13vh] right-2 p-4 border bg-surface-subtle text-white rounded-full shadow-lg'>
-        {isListView ? (
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            className='h-6 w-6'
-            fill='none'
-            viewBox='0 0 24 24'
-            stroke='currentColor'>
-            <path
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              strokeWidth={2}
-              d='M4 6h16M4 12h16M4 18h16'
-            />
-          </svg>
-        ) : (
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            className='h-6 w-6'
-            fill='none'
-            viewBox='0 0 36 36'
-            stroke='currentColor'>
-            <rect
-              x='5'
-              y='5'
-              width='12'
-              height='12'
-              fill='currentColor'
-            />
-            <rect
-              x='21'
-              y='5'
-              width='12'
-              height='12'
-              fill='currentColor'
-            />
-            <rect
-              x='5'
-              y='21'
-              width='12'
-              height='12'
-              fill='currentColor'
-            />
-            <rect
-              x='21'
-              y='21'
-              width='12'
-              height='12'
-              fill='currentColor'
-            />
-          </svg>
-        )}
-      </button>
     </div>
   );
 };

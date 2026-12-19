@@ -5,7 +5,6 @@ import "./QrStyles.css";
 
 // Qr Scanner
 import QrScanner from "qr-scanner";
-import QrFrame from "/public/qr-frame.svg";
 import useItemBuilderStore from "../StateStore";
 
 const QrReader = () => {
@@ -105,7 +104,7 @@ const QrReader = () => {
       <video ref={videoEl}></video>
       <div ref={qrBoxEl} className="qr-box">
         <img
-          src={QrFrame.src}
+          src="/qr-frame.svg"
           alt="Qr Frame"
           width={256}
           height={256}

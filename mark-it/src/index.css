@@ -6,9 +6,10 @@
  * These remain stable across light and dark themes.
  */
 :root {
-  --brand-primary: #9c26e6;
-  --brand-secondary: #334155;
-  --brand-accent: #e59500;
+  /* MarkIt Storage Vault ADA / WCAG AA Palette (Emerald + Slate, zero purple clash) */
+  --brand-primary: #15803d;
+  --brand-secondary: #1e293b;
+  --brand-accent: #b45309;
 
   /*
    * Neutral primitives
@@ -18,8 +19,7 @@
   --neutral-light: #f5f5f5;
 
   /*
-   * Status primitives
-   * Independent of the brand, but selected to work alongside it.
+   * Status primitives (WCAG AA on light surfaces)
    */
   --status-success: #15803d;
   --status-warning: #a16207;
@@ -66,6 +66,11 @@
 .dark {
   color-scheme: dark;
 
+  --brand-primary: #4ade80;
+  --status-success: #4ade80;
+  --status-warning: #fbbf24;
+  --status-danger: #f87171;
+
   --page-background: #111315;
   --surface-background: #1c1f22;
   --surface-subtle: #25292d;
@@ -80,15 +85,13 @@
       var(--page-background));
 
   --text-primary: #f5f5f5;
-  --text-secondary: #b4b4bc;
+  --text-secondary: #cbd5e1;
   --text-disabled: #71717a;
 
   --border-color: #383b40;
 
-  --action-primary: var(--brand-primary);
-  --action-primary-hover: color-mix(in srgb,
-      var(--brand-primary) 85%,
-      white);
+  --action-primary: #15803d;
+  --action-primary-hover: #166534;
   --on-action-primary: #ffffff;
 
   --success-background: #14291b;
@@ -131,6 +134,18 @@
   --color-success-background: var(--success-background);
   --color-warning-background: var(--warning-background);
   --color-danger-background: var(--danger-background);
+}
+
+@utility text-primary {
+  color: var(--text-primary);
+}
+
+@utility text-secondary {
+  color: var(--text-secondary);
+}
+
+@utility text-disabled {
+  color: var(--text-disabled);
 }
 
 /*

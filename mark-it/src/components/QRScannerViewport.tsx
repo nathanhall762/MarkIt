@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import useItemBuilderStore from '../StateStore';
+import useItemBuilderStore, { useAuthStore } from '../StateStore';
 import QRScanner from './QRScanner';
 
 const QRScannerViewport = () => {
@@ -10,21 +10,36 @@ const QRScannerViewport = () => {
   const [error, setError] = useState('');
   const setQRCode = useItemBuilderStore((state) => state.setQRCode);
   const setCurrentStep = useItemBuilderStore((state) => state.setCurrentStep);
+  const userId = useAuthStore((state) => state.user?.uid);
 
   const startWithoutQr = async () => {
     setIsGenerating(true);
     setError('');
 
     try {
-      // Match the six lowercase hexadecimal characters printed on MarkIt labels.
-      for (let attempt = 0; attempt < 10; attempt += 1) {
-        const bytes = crypto.getRandomValues(new Uint8Array(3));
-        const itemId = Array.from(bytes, (byte) =>
+      const makeHex = () => {
+        const bytes = crypto.getRandomValues(new Uint8Array(6));
+        return Array.from(bytes, (byte) =>
           byte.toString(16).padStart(2, '0'),
         ).join('');
-        const existingItem = await getDoc(doc(db, 'Items', itemId));
+      };
 
-        if (!existingItem.exists()) {
+      if (userId === 'demo-tenant') {
+        setQRCode(makeHex());
+        setCurrentStep('take-photo');
+        return;
+      }
+
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const itemId = makeHex();
+        try {
+          const existingItem = await getDoc(doc(db, 'Items', itemId));
+          if (!existingItem.exists()) {
+            setQRCode(itemId);
+            setCurrentStep('take-photo');
+            return;
+          }
+        } catch {
           setQRCode(itemId);
           setCurrentStep('take-photo');
           return;
@@ -42,11 +57,15 @@ const QRScannerViewport = () => {
 
   if (isScanning) {
     return (
-      <div className='flex flex-col text-center items-center'>
-        <div className='aspect-square w-[100vw] bg-ltbg1 dark:bg-dkbg1 mb-2 max-w-md'>
+      <div className="flex flex-col text-center items-center px-4 pb-6 w-full">
+        <div className="aspect-square w-full bg-surface-subtle rounded-2xl overflow-hidden border border-border mb-3 max-w-md">
           <QRScanner />
         </div>
-        <button className='underline' onClick={() => setIsScanning(false)}>
+        <button
+          type="button"
+          className="px-4 py-2 rounded-xl border border-border bg-surface text-xs font-semibold text-primary cursor-pointer"
+          onClick={() => setIsScanning(false)}
+        >
           Back to options
         </button>
       </div>
@@ -54,22 +73,43 @@ const QRScannerViewport = () => {
   }
 
   return (
-    <div className='z-40 flex w-full flex-col items-center gap-4 px-6 py-10 text-center'>
-      <h2>How would you like to add this item?</h2>
+    <div className="z-40 flex w-full flex-col items-center gap-4 px-6 py-8 text-center">
+      <div className="space-y-1">
+        <span className="text-xs font-bold uppercase tracking-wider text-brand-primary">
+          Label Verification
+        </span>
+        <h2 className="text-lg font-bold text-primary">
+          How would you like to tag this item?
+        </h2>
+        <p className="text-xs text-secondary max-w-xs mx-auto">
+          Scan a printed MarkIt QR sticker or generate a digital vault ID automatically.
+        </p>
+      </div>
+
       <button
-        className='w-full max-w-sm rounded-xl bg-action-primary p-4'
+        type="button"
+        className="w-full max-w-sm rounded-2xl bg-action-primary hover:bg-action-primary-hover text-on-action-primary p-4 text-sm font-bold shadow-sm transition cursor-pointer"
         onClick={() => setIsScanning(true)}
       >
-        Scan QR code
+        📷 Scan Printed QR Label
       </button>
+
       <button
-        className='w-full max-w-sm rounded-xl border border-border p-4'
+        type="button"
+        className="w-full max-w-sm rounded-2xl border border-border bg-surface hover:bg-surface-subtle text-primary p-4 text-sm font-semibold transition cursor-pointer"
         onClick={startWithoutQr}
         disabled={isGenerating}
       >
-        {isGenerating ? 'Preparing item…' : 'Skip QR code and take photo'}
+        {isGenerating
+          ? 'Generating Digital Vault Tag…'
+          : '✨ Skip QR & Generate Tag'}
       </button>
-      {error && <p role='alert'>{error}</p>}
+
+      {error && (
+        <p role="alert" className="text-xs font-semibold text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 };

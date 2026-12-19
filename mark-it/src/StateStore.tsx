@@ -11,6 +11,9 @@ export interface Collection {
   ownerId: string;
   collectionName: string;
   description: string;
+  facilityId?: string;
+  facilityName?: string;
+  unitNumber?: string;
 }
 
 export interface User {
@@ -32,8 +35,6 @@ export const getUserCollections = async (
   }));
   return fetchedCollections;
 };
-
-const collections = getUserCollections('uid'); // TODO: Can this be deleted?
 
 interface AuthState {
   user: User | null;

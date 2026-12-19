@@ -1,17 +1,9 @@
 ---
-import LayoutWebsite from '../layouts/LayoutWebsite.astro';
-import AboutCard from '../components/website/AboutCard';
+import UnifiedPlatformLayout from "../layouts/UnifiedPlatformLayout.astro";
 ---
 
-<LayoutWebsite
-  title='MarkIt Storage'
-  metaDescription='MarkItStorage Homepage'>
-  <main>
-    <AboutCard
-      aboutTitle='About Title Text'
-      aboutBody='This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long. This is the body of the about card. It can be as long as you want it to be. It will wrap to the next line if it is too long.'
-      linkText='See our work'
-      linkUrl='/commercials'
-    />
-  </main>
-</LayoutWebsite>
+<UnifiedPlatformLayout
+  title="Marketplace - MarkItStorage"
+  metaDescription="Browse MarkIt Storage items available for sale or rent"
+  initialRoute="/shop"
+/>

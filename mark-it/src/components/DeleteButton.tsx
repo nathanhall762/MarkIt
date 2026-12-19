@@ -1,31 +1,41 @@
-// DeleteButton.tsx
 import React from 'react';
-import { db } from '../firebase'; // Import your Firebase config
+import { db } from '../firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { Icon } from '@iconify/react';
-import useItemBuilderStore from '../StateStore';
+import useItemBuilderStore, { useAuthStore } from '../StateStore';
+import { useVaultStore } from '../lib/vaultStore';
 
 interface DeleteButtonProps {
   itemId: string;
 }
 
 const DeleteButton: React.FC<DeleteButtonProps> = ({ itemId }) => {
+  const userId = useAuthStore((state) => state.user?.uid);
+
   const handleDelete = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
 
-    try {
-      await deleteDoc(doc(db, 'Items', itemId));
-      useItemBuilderStore.getState().toggleFetchFlag();
-      alert('Item deleted successfully.');
-    } catch (error) {
-      console.error('Error deleting item:', error);
-      alert('Failed to delete item.');
+    useVaultStore.getState().deleteVaultItem(itemId);
+    useItemBuilderStore.getState().toggleFetchFlag();
+
+    if (userId && userId !== 'demo-tenant') {
+      try {
+        await deleteDoc(doc(db, 'Items', itemId));
+      } catch (error) {
+        console.warn('Firestore delete skipped/failed:', error);
+      }
     }
   };
 
   return (
-    <button type="button" onClick={handleDelete} className="bg-surface-subtle text-danger md:opacity-100 lg:opacity-50 border hover:opacity-100 w-fit p-2 rounded-full absolute right-0 m-2">
-      <Icon icon="bi:trash" height={24} width={24} />
+    <button
+      type="button"
+      title="Remove item from Vault"
+      aria-label="Remove item from Vault"
+      onClick={handleDelete}
+      className="bg-surface/90 text-danger border border-border hover:bg-danger-background w-fit p-2 rounded-full absolute top-2.5 right-2.5 transition cursor-pointer shadow-sm"
+    >
+      <Icon icon="bi:trash" height={16} width={16} />
     </button>
   );
 };

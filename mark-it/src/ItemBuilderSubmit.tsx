@@ -1,64 +1,76 @@
 import useItemBuilderStore, { useAuthStore } from './StateStore';
 import { firebaseApp } from './firebase';
-import { getFirestore, doc, setDoc } from 'firebase/firestore';
+import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
+import { useVaultStore } from './lib/vaultStore';
+import type { Item } from './types/item';
 
 const db = getFirestore(firebaseApp);
 
 const useItemBuilderSubmit = () => {
   const user = useAuthStore((state) => state.user);
   const QRCode = useItemBuilderStore((state) => state.QRCode);
-  const selectedCollection = useItemBuilderStore((state) => state.selectedCollection);
+  const selectedCollection = useItemBuilderStore(
+    (state) => state.selectedCollection,
+  );
   const actionType = useItemBuilderStore((state) => state.actionType);
   const photo1 = useItemBuilderStore((state) => state.photo1);
-  // Assuming you have photo2 and photo3 states similar to photo1
   const photo2 = useItemBuilderStore((state) => state.photo2);
   const photo3 = useItemBuilderStore((state) => state.photo3);
   const title = useItemBuilderStore((state) => state.title);
   const description = useItemBuilderStore((state) => state.description);
   const priceRange = useItemBuilderStore((state) => state.priceRange);
-  const setCurrentStep = useItemBuilderStore(
-    (state) => state.setCurrentStep
-  );
+  const setCurrentStep = useItemBuilderStore((state) => state.setCurrentStep);
+  const toggleFetchFlag = useItemBuilderStore((state) => state.toggleFetchFlag);
 
   const submit = async () => {
-    // Validate that user is not null
     if (!user) {
       console.error('User is not logged in');
       return;
     }
 
-    // Construct the item object based on your schema
-    const itemData = {
+    const nowIso = new Date().toISOString();
+    const localItem: Item = {
       userID: user.uid,
-      actionType,
+      actionType: actionType || 'store',
       itemDetails: {
-        collectionName: selectedCollection,
+        collectionName: selectedCollection || 'col-b104',
         title,
         description,
         photos: [photo1, photo2, photo3].filter(Boolean),
         priceRange: {
           min: priceRange[0],
-          max: priceRange[1]
+          max: priceRange[1],
         },
         QRCode,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: nowIso,
+        updatedAt: nowIso,
       },
     };
 
-    // Reference to the specific item document using the QR code as the document ID
-    const itemDocRef = doc(db, 'Items', QRCode);
+    // Always persist in local Vault store immediately so Vault & /shop reflect it cleanly
+    useVaultStore.getState().upsertVaultItem(localItem);
 
-    // Set the document in the Items collection
-    try {
-      await setDoc(itemDocRef, itemData);
-      console.log('Item submitted successfully');
-
-      setCurrentStep('select-collection');
-      window.location.replace('/app');
-    } catch (error) {
-      console.error('Error submitting item:', error);
+    if (user.uid !== 'demo-tenant') {
+      const itemDocRef = doc(db, 'Items', QRCode);
+      try {
+        const existing = await getDoc(itemDocRef);
+        if (!existing.exists()) {
+          await setDoc(itemDocRef, {
+            ...localItem,
+            itemDetails: {
+              ...localItem.itemDetails,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            },
+          });
+        }
+      } catch (error) {
+        console.warn('Firestore save fallback to local Vault store:', error);
+      }
     }
+
+    toggleFetchFlag();
+    setCurrentStep('select-collection');
   };
 
   return submit;
