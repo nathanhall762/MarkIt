@@ -159,3 +159,26 @@ Conservative steady-state example anchored to the repo's seed facility size (**2
 2. **Default B2B pricing model:** Anchor sales demos on **Model D (`\$199/mo`, waived at `≥\$10k/mo` volume)**?
 3. **Service payout structure:** Start pilot workers on **flat `40%` job payout + `\$10` QA bonus** (capped hours protection)?
 4. **Facility manager bounty:** Test a **`\$20` lease-signing / cataloging referral bounty** on the first pilot facility?
+
+---
+
+## 9. Trust, Liability & Chain-of-Custody Costs *(Theft & Damage Mitigation)*
+
+Body cameras help deter theft and resolve disputes, but work best as **one layer inside a 4-layer trust shield**:
+
+1. **Before Job:** Signed digital waiver (recording consent, damage cap, and excluded high-value items list: cash, jewelry, firearms, meds, heirlooms) + mandatory **360° Door-Open Walkthrough**.
+2. **During Job:** **Doorway wide-angle tripod camera** (unobstructed view of everything entering/leaving the unit) + optional bodycam (**video-only by default** to avoid two-party/all-party audio consent risk) + **serialized tamper-evident QR tote seals** + facility gate PIN/CCTV correlation + **2-person rule** on high-value/estate jobs (`>\$1,000`).
+3. **Worker Vetting & Payout Holdback:** ID + criminal background check (e.g., Checkr), zero-tolerance clause, and **`48–72 hr` payout holdback** until customer approves delivery in `/app` (preferring background-checked W-2 facility staff for on-site Smart Locker pulls).
+4. **Insurance Stack (Critical):** Standard **General Liability does NOT cover worker theft**. Budget specifically for a **Fidelity / Employee Dishonesty Bond** (theft) + **Care, Custody & Control (CCC) / Bailee coverage** (accidental breakage).
+
+### Estimated Per-Worker / Per-Job Trust Overhead *(Planning Estimates)*
+
+| Cost Item | Typical Est. | Frequency | Impact on Unit Economics |
+| :--- | :---: | :---: | :--- |
+| **ID + Background Check** *(e.g., Checkr)* | **\$25–\$40** | One-time per worker | Amortizes to `<\$2/job` after 20 jobs |
+| **Wide-Angle Tripod Cam + Mount** *(+ optional bodycam)* | **\$40–\$120** | One-time hardware kit | Durable reusable asset per worker |
+| **Tamper-Evident Serialized QR Seals** | **\$0.15–\$0.35 / seal** | Per sealed tote | `~\$3–\$8` per `10×10` job (fits inside supplies budget) |
+| **Cold Video Storage** *(Cloudflare R2 / S3, `30-day` auto-delete)* | **\$0.15–\$0.50 / job** | Per job *(10–20 GB HD)* | Negligible unless flagged for dispute hold |
+| **Fidelity Bond + CCC / Bailee Insurance** | **Quote-dependent** | Annual / monthly *(scales with crew & payroll)* | Build **`2%–4%` risk reserve** per service job until policy quote is locked |
+
+> **Margin Takeaway:** Adding tamper seals, cold video storage, and a risk reserve keeps the `48%–50%` service gross margin largely intact while unlocking a strong conversion differentiator (**"Bonded, Background-Checked & Video-Documented"**). Always have legal counsel review state-specific recording-consent waivers and liability caps before pilot launch.

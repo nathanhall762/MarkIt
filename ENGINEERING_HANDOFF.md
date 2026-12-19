@@ -99,6 +99,17 @@ Astro is already configured with `output: 'hybrid'` and `@astrojs/node` (`astro.
    - Treat `rentCreditBalance` as a **derived sum of append-only ledger transactions**, never a mutable client-side counter.
 4. **QR Tag Security:**
    - `qr-code-generator/generateNewQRCodeSheet.js` now generates cryptographically random 12-char hex IDs (`crypto.randomBytes(6)`) targeting `https://markitstorage.com/qr/${uuid}`.
+5. **Trust, Liability & Chain-of-Custody (`Job Proof & Sign-Off` MVP):**
+   - Avoid building custom live video streaming in v1. Implement a **`JobProof` record** linked to each cataloging job and `auditLogs`:
+     - `jobId`, `facilityId`, `unitId`, `workerId`, `sealNumbers: string[]`
+     - `doorOpenClipUrl`, `closeOutClipUrl` (short 2-min review summaries)
+     - `shiftVideoArchiveKey` (private object key in Cloudflare R2 / S3 — **never public**, served via short-lived signed URLs)
+     - `retentionExpiresAt` (`+30 days` TTL; automatically flipped to **`legalHold: true`** if a dispute is filed)
+     - `recordingConsentAt` (signed digital waiver timestamp; **audio muted by default** to reduce all-party consent risk)
+     - `payoutStatus`: `'PENDING_HOLD' | 'APPROVED' | 'DISPUTE_FROZEN'` (`48–72 hr` review hold before releasing worker payout)
+   - Surface a **`Job Proof & Sign-Off`** card in `/app` with two buttons: **`Approve & Release Worker Payout`** and **`Flag Missing / Damaged Item`** (freezes video TTL + holds payout + opens ticket in `/facility` CRM).
+   - Add API routes in Phase 2: `POST /api/jobs/:id/proof-upload-url`, `POST /api/jobs/:id/approve`, `POST /api/jobs/:id/dispute`.
+   - *Legal prerequisite:* Counsel review of state-specific audio/video recording consent waivers, IC agreements, Fidelity Bond, and Care/Custody/Control (CCC) liability caps prior to pilot launch.
 
 ---
 
