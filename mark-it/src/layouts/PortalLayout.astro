@@ -1,0 +1,43 @@
+---
+import "../index.css";
+import { DesignReviewOverlay } from "../components/dev/DesignReviewOverlay";
+import { PortalHeaderBar } from "../components/portal/PortalHeaderBar";
+
+interface Props {
+  title: string;
+  metaDescription: string;
+  activePortal: "facility" | "reseller" | "admin";
+}
+
+const { title, metaDescription, activePortal } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content={metaDescription} />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title} — MarkIt Storage</title>
+    <script>
+      if (
+        localStorage.theme === "dark" ||
+        (!("theme" in localStorage) &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches)
+      ) {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+    </script>
+  </head>
+  <body class="bg-page text-primary antialiased">
+    <div class="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
+      <PortalHeaderBar activePortal={activePortal} client:only="react" />
+      <slot />
+    </div>
+    {import.meta.env.DEV && <DesignReviewOverlay client:only="react" />}
+  </body>
+</html>

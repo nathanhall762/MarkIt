@@ -1,0 +1,60 @@
+@import "leaflet/dist/leaflet.css";
+
+.sat-map-canvas {
+  background: #0b1220;
+}
+
+.sat-map-canvas.blueprint-mode {
+  background-color: #0b1220;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.leaflet-tooltip.markit-unit-label {
+  background: rgba(15, 23, 42, 0.8);
+  color: #ffffff;
+  border: none;
+  box-shadow: none;
+  font: 700 10px/1.2 system-ui, sans-serif;
+  padding: 1px 5px;
+  border-radius: 5px;
+  letter-spacing: 0.2px;
+}
+
+.leaflet-tooltip.markit-unit-label::before {
+  display: none;
+}
+
+.leaflet-tooltip.markit-unit-hover {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  font: 500 11px/1.4 system-ui, sans-serif;
+  padding: 6px 9px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.markit-sat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font: 800 10px/1 system-ui, sans-serif;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.markit-sat-bldg-label {
+  font: 900 11px/1 system-ui, sans-serif;
+  color: #f8fafc;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}

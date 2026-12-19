@@ -1,12 +1,11 @@
 const PDFDocument = require('pdfkit');
 const qr = require('qr-image');
 const fs = require('fs');
+const crypto = require('crypto');
 
 function generateUUID() {
-  // Generates a 6-digit hexadecimal UUID
-  return [...Array(6)]
-    .map(() => Math.floor(Math.random() * 16).toString(16))
-    .join('');
+  // Generates a cryptographically random 12-character hex ID (~281 trillion possibilities)
+  return crypto.randomBytes(6).toString('hex');
 }
 
 function generateNewQRCodeSheet() {
@@ -33,7 +32,7 @@ function generateNewQRCodeSheet() {
   for (let i = 0; i < codesPerColumn; i++) {
     for (let j = 0; j < codesPerRow; j++) {
       const uuid = generateUUID();
-      const qrLink = `https://markitstorage.com/app/?=${uuid}`;
+      const qrLink = `https://markitstorage.com/qr/${uuid}`;
       const qrSvg = qr.imageSync(qrLink, { type: 'png', size: 10 });
 
       const xPosition = startX + j * (qrSize + padding);

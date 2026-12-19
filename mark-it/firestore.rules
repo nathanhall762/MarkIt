@@ -1,16 +1,152 @@
+rules_version = '2';
+
+// MarkIt Firestore security rules.
+//
+// Principles:
+//  - Client-side checks are UX only. Every access decision lives here.
+//  - Items marked "store" are private to their owner. "sell"/"rent" items are public.
+//  - Facility operators never get access to tenant Items (zero-knowledge storage).
+//    Facilities only see real-estate/lease data in Facilities/{id}/Units.
+//  - Platform admins are identified by the `admin: true` custom auth claim
+//    (set with scripts/set-admin-claim.mjs using the Admin SDK).
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      // This rule allows anyone with your database reference to view, edit,
-      // and delete all data in your database. It is useful for getting
-      // started, but it is configured to expire after 30 days because it
-      // leaves your app open to attackers. At that time, all client
-      // requests to your database will be denied.
-      //
-      // Make sure to write security rules for your app before that time, or
-      // else all client requests to your database will be denied until you
-      // update your rules.
-      allow read, write: if request.time < timestamp.date(2024, 3, 31);
+
+    // ---------------------------------------------------------------- helpers
+    function signedIn() {
+      return request.auth != null;
     }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function facilityDoc(facilityId) {
+      return get(/databases/$(database)/documents/Facilities/$(facilityId));
+    }
+
+    function facilityRole(facilityId) {
+      return facilityDoc(facilityId).data.memberRoles[request.auth.uid];
+    }
+
+    function isFacilityMember(facilityId) {
+      return signedIn()
+        && request.auth.uid in facilityDoc(facilityId).data.memberUids;
+    }
+
+    function isFacilityManager(facilityId) {
+      return isFacilityMember(facilityId)
+        && facilityRole(facilityId) in ['owner', 'manager'];
+    }
+
+    function isResellerMember(resellerId) {
+      return signedIn()
+        && resellerId is string
+        && exists(/databases/$(database)/documents/Resellers/$(resellerId))
+        && request.auth.uid in get(/databases/$(database)/documents/Resellers/$(resellerId)).data.memberUids;
+    }
+
+    function validActionType(actionType) {
+      return actionType in ['store', 'rent', 'sell'];
+    }
+
+    // ------------------------------------------------------------------ items
+    // Document ID is the QR code printed on the label.
+    match /Items/{qrCode} {
+      function isOwner() {
+        return signedIn() && resource.data.userID == request.auth.uid;
+      }
+
+      function isPublicListing() {
+        return resource.data.actionType in ['sell', 'rent'];
+      }
+
+      // `resource == null` lets the app learn that a scanned QR code is unused,
+      // which is required to start new-item onboarding. It reveals nothing else.
+      allow get: if resource == null || isPublicListing() || isOwner() || isAdmin();
+
+      // Queries must be constrained to the caller's own items or to public listings.
+      allow list: if isAdmin()
+        || (signedIn() && resource.data.userID == request.auth.uid)
+        || isPublicListing();
+
+      // `create` only applies when no document exists, so a QR code that already
+      // belongs to someone can never be claimed or overwritten by another user.
+      allow create: if signedIn()
+        && qrCode.matches('^[A-Za-z0-9_-]{6,32}$')
+        && request.resource.data.userID == request.auth.uid
+        && validActionType(request.resource.data.actionType)
+        && request.resource.data.itemDetails.QRCode == qrCode;
+
+      allow update: if isOwner()
+        && request.resource.data.userID == resource.data.userID
+        && validActionType(request.resource.data.actionType)
+        && request.resource.data.itemDetails.QRCode == qrCode;
+
+      allow delete: if isOwner() || isAdmin();
+    }
+
+    // ------------------------------------------------- per-user private data
+    // Includes users/{uid}/Collections. A collection may carry an optional
+    // facilityId/unitId link that the tenant controls; facilities cannot read it.
+    match /users/{userId}/{document=**} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    // ------------------------------------------------------------- resellers
+    match /Resellers/{resellerId} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid in resource.data.memberUids);
+      allow write: if isAdmin();
+    }
+
+    // ------------------------------------------------------------ facilities
+    match /Facilities/{facilityId} {
+      // Members, the facility's reseller partner, and admins can read the facility.
+      // List queries must filter on memberUids (array-contains) or resellerId (==).
+      allow read: if isAdmin()
+        || (signedIn() && request.auth.uid in resource.data.memberUids)
+        || isResellerMember(resource.data.get('resellerId', null));
+
+      // Self-serve onboarding: a signed-in user may create a facility they own.
+      // Commercial fields (reseller, billing model) are assigned by admins.
+      allow create: if isAdmin() || (
+        signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.memberRoles.keys().hasOnly([request.auth.uid])
+        && request.resource.data.memberRoles[request.auth.uid] == 'owner'
+        && request.resource.data.get('resellerId', null) == null
+        && request.resource.data.get('billingModel', null) == null
+      );
+
+      // Managers edit operational fields (name, address, site map calibration,
+      // stats). Only the owner changes membership. Only admins change commercial
+      // terms or ownership.
+      allow update: if isAdmin() || (
+        isFacilityManager(facilityId)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['ownerUid', 'resellerId', 'billingModel', 'memberUids', 'memberRoles'])
+      ) || (
+        signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.auth.uid in request.resource.data.memberUids
+        && request.resource.data.memberRoles[request.auth.uid] == 'owner'
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['resellerId', 'billingModel'])
+      );
+
+      allow delete: if isAdmin();
+
+      // Units hold lease and real-estate data only: no tenant inventory, ever.
+      // Tenant names and phone numbers are PII, so resellers do not get access.
+      match /Units/{unitId} {
+        allow read: if isFacilityMember(facilityId) || isAdmin();
+        allow create, update: if isFacilityManager(facilityId) || isAdmin();
+        allow delete: if isFacilityManager(facilityId) || isAdmin();
+      }
+    }
+
+    // Everything else is denied by default.
   }
 }
