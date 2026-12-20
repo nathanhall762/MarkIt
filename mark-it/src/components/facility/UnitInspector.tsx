@@ -27,11 +27,16 @@ export const UnitInspector: React.FC<UnitInspectorProps> = ({
   const [confirmPayOpen, setConfirmPayOpen] = useState(false);
   const [waiveLateFee, setWaiveLateFee] = useState(false);
   const [confirmVacateOpen, setConfirmVacateOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [unitNotes, setUnitNotes] = useState<
+    Record<string, Array<{ id: string; time: string; text: string }>>
+  >({});
 
   useEffect(() => {
     setConfirmPayOpen(false);
     setWaiveLateFee(false);
     setConfirmVacateOpen(false);
+    setNoteDraft('');
   }, [unit?.id]);
 
   if (!unit) {
@@ -337,6 +342,94 @@ export const UnitInspector: React.FC<UnitInspectorProps> = ({
             </div>
           </>
         )}
+      </div>
+
+      {/* Unified Tenant Timeline (Cubby-style chronological feed) */}
+      <div className="pt-3 border-t border-border space-y-2 text-xs">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-secondary">
+            Activity Timeline
+          </span>
+          <span className="text-[10px] text-secondary">Unit {unit.unitNumber}</span>
+        </div>
+        <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+          {(unitNotes[unit.id] || []).map((n) => (
+            <div
+              key={n.id}
+              className="p-2 rounded-lg bg-surface-brand border border-border text-[11px]"
+            >
+              <div className="font-semibold text-primary">📝 {n.text}</div>
+              <div className="text-[10px] text-secondary mt-0.5">{n.time} • Staff Note</div>
+            </div>
+          ))}
+          {unit.status === 'Past Due' && (
+            <div className="p-2 rounded-lg bg-danger-background border border-border text-[11px]">
+              <div className="font-semibold text-danger">
+                🔒 Gate keypad overlocked ({unit.gatePinStatus})
+              </div>
+              <div className="text-[10px] text-secondary mt-0.5">
+                Paid through {unit.paidThrough} • SMS PayLink ready
+              </div>
+            </div>
+          )}
+          {unit.status !== 'Vacant' ? (
+            <>
+              <div className="p-2 rounded-lg bg-surface-subtle border border-border text-[11px]">
+                <div className="font-semibold text-primary">
+                  {unit.autopayEnabled
+                    ? '💳 AutoPay active on file'
+                    : '📩 Manual billing reminder enabled'}
+                </div>
+                <div className="text-[10px] text-secondary mt-0.5">
+                  ${unit.monthlyRent}/mo • Paid through {unit.paidThrough}
+                </div>
+              </div>
+              <div className="p-2 rounded-lg bg-surface-subtle border border-border text-[11px]">
+                <div className="font-semibold text-primary">
+                  🔑 Gate &amp; lease verified ({unit.tenantName})
+                </div>
+                <div className="text-[10px] text-secondary mt-0.5">
+                  {unit.protectionPlan} • {unit.gatePinStatus}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="p-2 rounded-lg bg-surface-subtle border border-border text-[11px] text-secondary">
+              Ready for move-in at street rate ${unit.streetRate}/mo.
+            </div>
+          )}
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const text = noteDraft.trim();
+            if (!text) return;
+            const time = new Date().toLocaleTimeString([], {
+              hour: 'numeric',
+              minute: '2-digit',
+            });
+            setUnitNotes((prev) => ({
+              ...prev,
+              [unit.id]: [{ id: `n-${Date.now()}`, time, text }, ...(prev[unit.id] || [])],
+            }));
+            setNoteDraft('');
+          }}
+          className="flex gap-1.5 pt-1"
+        >
+          <input
+            type="text"
+            placeholder="Add unit note (e.g., called tenant)..."
+            value={noteDraft}
+            onChange={(e) => setNoteDraft(e.target.value)}
+            className="flex-1 px-2.5 py-1.5 rounded-lg border border-border bg-surface-subtle text-[11px] text-primary"
+          />
+          <button
+            type="submit"
+            className="px-2.5 py-1.5 rounded-lg bg-surface-subtle hover:bg-surface-brand border border-border text-[11px] font-bold text-primary cursor-pointer"
+          >
+            Log
+          </button>
+        </form>
       </div>
     </div>
   );

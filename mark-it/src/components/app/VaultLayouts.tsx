@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { Collection } from '../../StateStore';
 import type { Item } from '../../types/item';
 import type { LayoutVariant } from '../../lib/vaultStore';
+import { UnitInteriorPlanner } from './UnitInteriorPlanner';
 
 const APP_LAYOUT_OPTIONS: Array<{
   id: LayoutVariant;
@@ -139,6 +140,7 @@ export const SpatialBinsView: React.FC<SharedVaultViewProps> = ({
   onStartScan,
 }) => {
   const [selectedBinCode, setSelectedBinCode] = useState<string | null>(null);
+  const [showPlanner, setShowPlanner] = useState(false);
   const [itemFilter, setItemFilter] = useState<'all' | 'store' | 'sell' | 'rent'>('all');
 
   const activeCol = useMemo(
@@ -189,6 +191,16 @@ export const SpatialBinsView: React.FC<SharedVaultViewProps> = ({
 
   const unitLabel =
     activeCol?.unitNumber || activeCol?.collectionName || 'Unit B-104';
+
+  if (showPlanner) {
+    return (
+      <UnitInteriorPlanner
+        unitLabel={unitLabel}
+        vaultItems={items}
+        onClose={() => setShowPlanner(false)}
+      />
+    );
+  }
 
   return (
     <div className="w-full max-w-sm space-y-3">
@@ -339,6 +351,16 @@ export const SpatialBinsView: React.FC<SharedVaultViewProps> = ({
               className="w-full bg-surface-subtle hover:bg-surface border border-border rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-primary transition cursor-pointer"
             >
               <span>View all {items.length} items in {unitLabel}</span>
+              <span className="text-base text-secondary">›</span>
+            </button>
+
+            {/* Inside-a-Unit Layout Planner */}
+            <button
+              type="button"
+              onClick={() => setShowPlanner(true)}
+              className="w-full bg-surface hover:bg-surface-brand border border-border hover:border-brand-primary rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-primary transition cursor-pointer"
+            >
+              <span>📐 Inside-a-Unit Layout Planner</span>
               <span className="text-base text-secondary">›</span>
             </button>
           </div>

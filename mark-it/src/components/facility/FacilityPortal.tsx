@@ -30,6 +30,7 @@ import { SatelliteSiteMap } from './SatelliteSiteMap';
 import { FacilityBlueprint3D } from './FacilityBlueprint3D';
 import { UnitInspector } from './UnitInspector';
 import { LeaseModal } from './LeaseModal';
+import { FacilityLayoutBuilder } from './FacilityLayoutBuilder';
 
 type CrmTab =
   | 'blueprint'
@@ -37,6 +38,7 @@ type CrmTab =
   | 'delinquency'
   | 'lockers'
   | 'import'
+  | 'layout-builder'
   | 'audit'
   | 'satellite';
 
@@ -69,12 +71,13 @@ export const FacilityPortal: React.FC = () => {
     advanceLockerTicket,
   } = usePlatformStore();
 
-  const [activeTab, setActiveTab] = useState<CrmTab>('blueprint');
+  const [activeTab, setActiveTab] = useState<CrmTab>('layout-builder');
   const [drillDown, setDrillDown] = useState<'none' | 'occupancy' | 'revenue'>(
     'none',
   );
   const [sizeFilter, setSizeFilter] = useState<string>('All');
   const [selectedUnitId, setSelectedUnitId] = useState<string>('u-a101');
+  const [layoutInspectorOpen, setLayoutInspectorOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [userUid, setUserUid] = useState<string | null>(null);
 
@@ -386,7 +389,7 @@ export const FacilityPortal: React.FC = () => {
     setLastImportMsg(
       `Imported ${result.importedCount} units from ${result.vendor}: ${result.units.map((u) => `${u.unitNumber} (${u.sizeCode})`).join(', ')}`,
     );
-    setActiveTab('blueprint');
+    setActiveTab('layout-builder');
     notify(
       `✅ Auto-mapped ${result.importedCount} units from ${result.vendor} onto the floor plan & rent roll.`,
     );
@@ -708,11 +711,12 @@ export const FacilityPortal: React.FC = () => {
                         onClick={() => {
                           setSelectedUnitId(bUnits[0].id);
                           if (
+                            activeTab !== 'layout-builder' &&
                             activeTab !== 'blueprint' &&
                             activeTab !== 'satellite' &&
                             activeTab !== 'roster'
                           ) {
-                            setActiveTab('blueprint');
+                            setActiveTab('layout-builder');
                           }
                         }}
                         className="p-3 rounded-xl bg-surface border border-border text-left hover:border-action-primary transition cursor-pointer space-y-1.5"
@@ -938,7 +942,7 @@ export const FacilityPortal: React.FC = () => {
                             onClick={() => {
                               setSelectedFacilityId(f.id);
                               setOperatorScope('SINGLE_SITE');
-                              setActiveTab('blueprint');
+                              setActiveTab('layout-builder');
                             }}
                             className="px-3 py-1.5 rounded-lg bg-action-primary hover:bg-action-primary-hover text-on-action-primary font-semibold transition cursor-pointer"
                           >
@@ -955,11 +959,83 @@ export const FacilityPortal: React.FC = () => {
       ) : (
         /* SINGLE-STORE WORKSPACE */
         <div className="bg-surface border border-border rounded-2xl p-5 shadow-sm space-y-5">
+          {/* Site-Level Daily Activity Strip (Storable Edge / myHub-style) */}
+          {(() => {
+            const occupiedList = facUnits.filter((u) => u.status === 'Occupied');
+            const vacantCount = facUnits.filter((u) => u.status === 'Vacant').length;
+            const autopayCount = occupiedList.filter((u) => u.autopayEnabled).length;
+            const autopayPct =
+              occupiedList.length > 0
+                ? Math.round((autopayCount / occupiedList.length) * 100)
+                : 0;
+            const collectedMo = occupiedList.reduce((s, u) => s + u.monthlyRent, 0);
+            return (
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('roster')}
+                  className="p-2.5 rounded-xl bg-surface-subtle hover:bg-surface-brand border border-border text-left cursor-pointer"
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-secondary">
+                    Occupied Doors
+                  </div>
+                  <div className="text-base font-bold text-primary mt-0.5">
+                    {occupiedList.length} / {facUnits.length}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('layout-builder')}
+                  className="p-2.5 rounded-xl bg-surface-subtle hover:bg-surface-brand border border-border text-left cursor-pointer"
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-secondary">
+                    Vacant Ready
+                  </div>
+                  <div className="text-base font-bold text-brand-primary mt-0.5">
+                    {vacantCount} Units
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('delinquency')}
+                  className="p-2.5 rounded-xl bg-danger-background/60 hover:bg-danger-background border border-border text-left cursor-pointer"
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-danger">
+                    Past Due Balance
+                  </div>
+                  <div className="text-base font-bold text-danger mt-0.5">
+                    {pastDueUnits.length} (${pastDueAmount.toLocaleString()})
+                  </div>
+                </button>
+                <div className="p-2.5 rounded-xl bg-success-background/60 border border-border text-left">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-success">
+                    Active Rent Roll
+                  </div>
+                  <div className="text-base font-bold text-success mt-0.5">
+                    ${collectedMo.toLocaleString()}/mo
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('lockers')}
+                  className="p-2.5 rounded-xl bg-surface-subtle hover:bg-surface-brand border border-border text-left cursor-pointer col-span-2 md:col-span-1"
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-secondary">
+                    AutoPay · Lockers
+                  </div>
+                  <div className="text-base font-bold text-primary mt-0.5">
+                    {autopayPct}% · {openLockerCount} Open
+                  </div>
+                </button>
+              </div>
+            );
+          })()}
+
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b border-border">
             <div className="inline-flex flex-wrap bg-surface-subtle p-1 rounded-xl border border-border gap-1">
               {(
                 [
-                  { id: 'blueprint', label: '🧊 Blueprint & 3D Map' },
+                  { id: 'layout-builder', label: '🏗️ Layout Builder' },
                   { id: 'roster', label: '📋 Rent Roll' },
                   { id: 'delinquency', label: '⚠️ Past Due & Tasks' },
                   {
@@ -969,6 +1045,7 @@ export const FacilityPortal: React.FC = () => {
                   { id: 'import', label: '📥 PMS Import' },
                   { id: 'audit', label: '📜 Audit & Settings' },
                   { id: 'satellite', label: '🛰️ Satellite Overlay' },
+                  { id: 'blueprint', label: '🧊 Legacy 3D Blueprint' },
                 ] as const
               ).map((t) => (
                 <button
@@ -1790,6 +1867,78 @@ export const FacilityPortal: React.FC = () => {
               {lastImportMsg && (
                 <div className="p-3 rounded-xl bg-success-background border border-border text-xs font-semibold text-success">
                   ✅ {lastImportMsg}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'layout-builder' && (
+            <div className="space-y-4">
+              <FacilityLayoutBuilder
+                facilityId={activeFacility.id}
+                facilityName={activeFacility.name}
+                crmUnits={facUnits}
+                onInspectCrmUnit={(unit) => {
+                  setSelectedUnitId(unit.id);
+                  setLayoutInspectorOpen(true);
+                }}
+                onImportUnits={(newUnits, label) => {
+                  importCsvUnits(activeFacility.id, newUnits, label);
+                }}
+              />
+              {layoutInspectorOpen && selectedUnit && (
+                <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/40 p-4">
+                  <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-surface border border-border shadow-2xl p-3 space-y-2">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-xs font-bold text-primary">
+                        Live Unit Inspector · {selectedUnit.unitNumber}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setLayoutInspectorOpen(false)}
+                        className="px-2.5 py-1 rounded-lg bg-surface-subtle border border-border text-xs font-semibold text-primary hover:bg-surface-secondary"
+                      >
+                        Close ✕
+                      </button>
+                    </div>
+                    <UnitInspector
+                      unit={selectedUnit}
+                      operatorRole={operatorRole}
+                      onOpenLeaseModal={(u, isNew) =>
+                        setLeaseModalState({
+                          open: true,
+                          unit: u,
+                          isNewMoveIn: isNew,
+                        })
+                      }
+                      onRecordPayment={(uid, waive) => {
+                        recordPayment(uid, waive);
+                        notify(
+                          `✓ Recorded payment${waive ? ' (late fee waived)' : ''}.`,
+                        );
+                      }}
+                      onSendPayLink={(uid, channel) => {
+                        sendTenantNotice(uid, channel);
+                        notify(`📲 Sent ${channel} PayLink notice.`);
+                      }}
+                      onToggleGateLock={(uid) => {
+                        toggleUnitGateLock(uid);
+                        notify('Updated gate keypad lock status.');
+                      }}
+                      onToggleAutopay={(uid) => {
+                        toggleUnitAutopay(uid);
+                        notify('Updated unit AutoPay status.');
+                      }}
+                      onVacateUnit={(uid) => {
+                        vacateUnit(uid);
+                        notify('Unit moved out and reset to street rate.');
+                      }}
+                      onFlagPastDue={(uid) => {
+                        setUnitPastDue(uid);
+                        notify('Unit marked Past Due.');
+                      }}
+                    />
+                  </div>
                 </div>
               )}
             </div>
