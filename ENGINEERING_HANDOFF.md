@@ -26,16 +26,16 @@ npm run build   # runs: astro check && astro build
 
 All 6 interactive portals run inside one unified client-side shell (`MarkItUnifiedShell`) so switching routes is instant with zero reloads:
 
-| Route | Tool | Key Entry Component |
+| Route | Role View / Tool | Key Entry Component |
 | :--- | :--- | :--- |
-| `/app` | Tenant Vault (QR scan → catalog → Sell/Rent) | `src/components/MyApp.tsx`, `src/components/CardList.tsx`, `src/components/app/VaultLayouts.tsx` |
-| `/pay` | Zero-Download Unit & Gate Pass | `src/components/pay/TenantPayPass.tsx`, `src/components/pay/PayPassLayouts.tsx` |
-| `/shop` | Privacy-Preserving Marketplace (`Unit Hidden`) | `src/components/ShopMarketplace.tsx`, `src/components/shop/ShopLayouts.tsx` |
-| `/facility` | Storage Operator CRM & Satellite/3D Map | `src/components/facility/FacilityPortal.tsx` |
-| `/admin` | MarkIt HQ Economics & Provisioning | `src/components/admin/AdminPortal.tsx` |
-| `/reseller` | ISO / VAR Partner Portal & Deals | `src/components/reseller/ResellerPortal.tsx` |
+| `/` → `/app` | **Client View · My Storage Unit** (drill-down `Unit › Tote › Items › Detail`) | `src/components/MyApp.tsx`, `src/components/CardList.tsx`, `src/components/app/VaultLayouts.tsx` |
+| `/pay` | **Client View · Pay & Gate Pass** | `src/components/pay/TenantPayPass.tsx`, `src/components/pay/PayPassLayouts.tsx` |
+| `/shop` | **Client View · Shop** (`Unit Hidden` privacy) | `src/components/ShopMarketplace.tsx`, `src/components/shop/ShopLayouts.tsx` |
+| `/facility` | **Storage Owner View** (CRM & Satellite/3D Map) | `src/components/facility/FacilityPortal.tsx` |
+| `/reseller` | **Partner View** (ISO / VAR Deals & Residuals) | `src/components/reseller/ResellerPortal.tsx` |
+| `/admin` | **Admin View** (HQ Economics & Provisioning) | `src/components/admin/AdminPortal.tsx` |
 
-Additional routes: `/` (landing page), `/shop/[id]` (item detail), `/qr/[qr]` (public QR lookup), `/colors` (theme token preview).
+Additional routes: `/shop/[id]` (item detail), `/qr/[qr]` (public QR lookup), `/colors` (theme token preview). Note: `/` now renders `UnifiedPlatformLayout` (`initialRoute="/app"`) and the top-left MarkIt logo navigates directly to `/app`.
 
 ---
 
@@ -60,10 +60,12 @@ Today, the prototype uses **two persisted Zustand stores** so the entire consume
   - `payUnitViaTenantPass(unitId, creditUsed, netPaid)` (called from `/pay` & `Ask MarkIt Bot`)
   - `toggleUnitAutopay(unitId)`
 
-### C. Unified Shell & Navigation (`mark-it/src/components/shell/MarkItUnifiedShell.tsx`)
+### C. Unified Shell & Navigation (`mark-it/src/components/shell/MarkItUnifiedShell.tsx`, `mark-it/src/components/Header.tsx`)
 - Manages client-side routing via `history.pushState` + `popstate` + global same-origin `<a>` click interception across the 6 platform routes.
+- Two-tier fixed header organized into **4 role views**: **`Client View`** (`/app`, `/pay`, `/shop`), **`Storage Owner View`** (`/facility`), **`Partner View`** (`/reseller`), and **`Admin View`** (`/admin`).
+- Inside **`Client View`**, a secondary sub-bar exposes **`My Storage Unit`**, **`Pay & Gate Pass`**, **`Shop`**, and the pinned **`Layout A | B | C`** switcher.
 - Lazy-loads `/facility`, `/admin`, and `/reseller` with `React.lazy` + `Suspense`.
-- Mounts the persistent floating **`Ask MarkIt` Bot Drawer** (`src/components/bot/MarkItBotDrawer.tsx`) across all 6 routes so conversation history survives navigation.
+- Mounts the persistent floating **`Ask MarkIt` Bot Drawer** (`src/components/bot/MarkItBotDrawer.tsx`) across all 6 routes with mobile clearance (`bottom-20 sm:bottom-5`) above `#Nav`.
 
 ### D. Styling Rules (`mark-it/src/index.css`)
 - **Source of truth:** semantic CSS variables in `:root` / `.dark` mapped via `@theme inline` + `@utility text-primary | text-secondary | text-disabled`.
@@ -83,7 +85,7 @@ Astro is already configured with `output: 'hybrid'` and `@astrojs/node` (`astro.
 | `POST /api/gate/pulse` | Provider-agnostic gate relay adapter | Writes immutable `auditLogs` entry; verify tenant auth & current balance |
 | `POST /api/lockers/reserve` | Reserve Smart Locker bay + issue time-bound PIN | Never expose seller `unitNumber` to buyer responses |
 | `POST /api/imports/pms` | Server-side PMS CSV import (`SiteLink`, `storEDGE`, `Yardi`, `Hummingbird`) | Return dry-run diff preview before commit |
-| `POST /api/bot` | Zero-cost / production AI tool-calling adapter | Swap `LocalRuleProvider` → Gemini Free Tier or local Ollama; Zod-validate tool args; require confirmation card for financial/gate mutations |
+| `GET / POST /api/bot` | **Already scaffolded** (`src/pages/api/bot.ts`, `.env.example`) | Zero-cost provider adapter: `auto` tries local **Ollama** (`http://127.0.0.1:11434`) → **Gemini API free tier** (`GEMINI_API_KEY`) → instant `MarkItBotEngine.ts` fallback. Next step: add Zod validation, rate-limiting, anonymized eval logging, and confirmation cards before financial/gate mutations. |
 
 ---
 
