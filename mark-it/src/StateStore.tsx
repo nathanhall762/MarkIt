@@ -1,10 +1,46 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { StateStorage } from 'zustand/middleware';
 import { db } from './firebase';
 import { collection, query, getDocs } from 'firebase/firestore';
 import type { ItemBuilderStep } from './ItemBuilderSteps';
+import {
+  clearDraftPhotos,
+  loadDraftPhotos,
+  saveDraftPhoto,
+} from './lib/draftPhotos';
 
 export const MAX_ITEM_PRICE = 1000;
+
+const resilientLocalStorage: StateStorage = {
+  getItem: (name) =>
+    typeof localStorage === 'undefined' ? null : localStorage.getItem(name),
+  setItem: (name, value) => {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(name, value);
+    } catch (error) {
+      console.warn(`Could not persist ${name}; continuing with in-memory state.`, error);
+      try {
+        localStorage.removeItem(name);
+      } catch {
+        // Storage can be unavailable entirely (for example, privacy mode).
+      }
+    }
+  },
+  removeItem: (name) => {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.removeItem(name);
+    } catch {
+      // Storage can be unavailable entirely (for example, privacy mode).
+    }
+  },
+};
+
+const resilientItemBuilderStorage = createJSONStorage<Partial<ItemBuilderState>>(
+  () => resilientLocalStorage,
+);
 
 export interface Collection {
   id: string;
@@ -145,15 +181,33 @@ const useItemBuilderStore = create<ItemBuilderState>()(
       titlePreview: '',
       descriptionPreview: '',
     });
+    void clearDraftPhotos().catch((error) =>
+      console.warn('Could not clear saved draft photos:', error),
+    );
   },
   actionType: '',
   setActionType: (actionType: string) => set({ actionType }),
   photo1: '',
-  setPhoto1: (photo1: string) => set({ photo1 }),
+  setPhoto1: (photo1: string) => {
+    set({ photo1 });
+    void saveDraftPhoto(1, photo1).catch((error) =>
+      console.warn('Could not save draft photo 1:', error),
+    );
+  },
   photo2: '',
-  setPhoto2: (photo2: string) => set({ photo2 }),
+  setPhoto2: (photo2: string) => {
+    set({ photo2 });
+    void saveDraftPhoto(2, photo2).catch((error) =>
+      console.warn('Could not save draft photo 2:', error),
+    );
+  },
   photo3: '',
-  setPhoto3: (photo3: string) => set({ photo3 }),
+  setPhoto3: (photo3: string) => {
+    set({ photo3 });
+    void saveDraftPhoto(3, photo3).catch((error) =>
+      console.warn('Could not save draft photo 3:', error),
+    );
+  },
   title: '',
   setTitle: (title: string) => set({ title }),
   description: '',
@@ -163,14 +217,12 @@ const useItemBuilderStore = create<ItemBuilderState>()(
 }),
     {
       name: 'markit-item-builder-storage',
-      partialize: (state) => ({
+      storage: resilientItemBuilderStorage,
+      partialize: (state): Partial<ItemBuilderState> => ({
         currentStep: state.currentStep,
         selectedCollection: state.selectedCollection,
         QRCode: state.QRCode,
         actionType: state.actionType,
-        photo1: state.photo1,
-        photo2: state.photo2,
-        photo3: state.photo3,
         title: state.title,
         description: state.description,
         titlePreview: state.titlePreview,
@@ -204,11 +256,35 @@ const useItemBuilderStore = create<ItemBuilderState>()(
         return {
           ...currentState,
           ...state,
+          photo1: currentState.photo1,
+          photo2: currentState.photo2,
+          photo3: currentState.photo3,
           priceRange: [minimum, maximum],
         };
       },
     }
   )
 );
+
+const hydrateDraftPhotos = () => {
+  if (typeof window === 'undefined') return;
+
+  const state = useItemBuilderStore.getState();
+  if (state.currentStep === 'select-collection' && !state.QRCode) return;
+
+  void loadDraftPhotos()
+    .then((photos) => {
+      useItemBuilderStore.setState(photos);
+    })
+    .catch((error) =>
+      console.warn('Could not restore saved draft photos:', error),
+    );
+};
+
+if (useItemBuilderStore.persist.hasHydrated()) {
+  hydrateDraftPhotos();
+} else {
+  useItemBuilderStore.persist.onFinishHydration(hydrateDraftPhotos);
+}
 
 export default useItemBuilderStore;
