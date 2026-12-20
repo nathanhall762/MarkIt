@@ -11,6 +11,7 @@ import {
   evaluateFacilityEconomics,
 } from '../../lib/facilityEngine';
 import { usePlatformStore } from '../../lib/platformStore';
+import { AccountingLedger } from './AccountingLedger';
 
 type ModelMeta = {
   whoPays: string;
@@ -67,6 +68,7 @@ export const AdminPortal: React.FC = () => {
   const [selectedSiteId, setSelectedSiteId] = useState<string>(
     facilities[0]?.id || '',
   );
+  const [adminView, setAdminView] = useState<'portfolio' | 'accounting'>('portfolio');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   // Portfolio ledger filters
@@ -143,14 +145,14 @@ export const AdminPortal: React.FC = () => {
   useEffect(() => {
     if (!selectedSite) return;
     setDraftModel(selectedSite.billingModel || 'MODEL_A_FREE_TROJAN_HORSE');
-    setDraftResellerId(selectedSite.resellerId || resellers[0]?.id || '');
+    setDraftResellerId(selectedSite.resellerId || '');
     setDraftMidStatus(selectedSite.midStatus || 'LIVE_TSYS');
     setDraftStripeActive(selectedSite.stripeConnectActive ?? true);
     setDraftSettledVol(selectedSite.monthlyCardVolume);
     setDraftTenantPro(selectedSite.tenantProCount ?? 0);
     setDraftGmv(selectedSite.monthlyMarketplaceGmv ?? 0);
     setSimVolume(selectedSite.monthlyCardVolume);
-  }, [selectedSite?.id, selectedSite, resellers]);
+  }, [selectedSite?.id, selectedSite]);
 
   const isDirty = Boolean(
     selectedSite &&
@@ -169,7 +171,12 @@ export const AdminPortal: React.FC = () => {
     return facilities.reduce(
       (acc, f) => {
         const ec = evaluateFacilityEconomics(f, resellers);
+        const isPending =
+          f.midStatus === 'UNDERWRITING' || f.midStatus === 'PENDING_BOARDING';
         return {
+          liveSites: acc.liveSites + (isPending ? 0 : 1),
+          pendingSites: acc.pendingSites + (isPending ? 1 : 0),
+          totalUnits: acc.totalUnits + f.totalUnits,
           cardVolume: acc.cardVolume + f.monthlyCardVolume,
           varPayout: +(acc.varPayout + ec.resellerTotal).toFixed(2),
           coreNet: +(acc.coreNet + ec.markitCoreTotal).toFixed(2),
@@ -182,6 +189,9 @@ export const AdminPortal: React.FC = () => {
         };
       },
       {
+        liveSites: 0,
+        pendingSites: 0,
+        totalUnits: 0,
         cardVolume: 0,
         varPayout: 0,
         coreNet: 0,
@@ -192,6 +202,45 @@ export const AdminPortal: React.FC = () => {
       },
     );
   }, [facilities, resellers]);
+
+  const partnerRollups = useMemo(() => {
+    return resellers.map((r) => {
+      const sites = facilities.filter((f) => f.resellerId === r.id);
+      const totals = sites.reduce(
+        (acc, f) => {
+          const ec = evaluateFacilityEconomics(f, resellers);
+          const isPending =
+            f.midStatus === 'UNDERWRITING' || f.midStatus === 'PENDING_BOARDING';
+          return {
+            liveSites: acc.liveSites + (isPending ? 0 : 1),
+            pendingSites: acc.pendingSites + (isPending ? 1 : 0),
+            cardVol: acc.cardVol + f.monthlyCardVolume,
+            procCut: +(acc.procCut + ec.resellerProcCut).toFixed(2),
+            saasCut: +(acc.saasCut + ec.resellerSaasCut).toFixed(2),
+            totalPayout: +(acc.totalPayout + ec.resellerTotal).toFixed(2),
+            markitNet: +(acc.markitNet + ec.markitFullStackTotal).toFixed(2),
+          };
+        },
+        {
+          liveSites: 0,
+          pendingSites: 0,
+          cardVol: 0,
+          procCut: 0,
+          saasCut: 0,
+          totalPayout: 0,
+          markitNet: 0,
+        },
+      );
+      return {
+        id: r.id,
+        name: r.name,
+        region: r.region,
+        procPct: r.processingRevSharePct,
+        totalSites: sites.length,
+        ...totals,
+      };
+    });
+  }, [resellers, facilities]);
 
   const filteredFacilities = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -209,29 +258,6 @@ export const AdminPortal: React.FC = () => {
       );
     });
   }, [facilities, searchQuery, modelFilter, resellerFilter, midFilter]);
-
-  const previewDraftEcon = useMemo(() => {
-    if (!selectedSite) return null;
-    return evaluateFacilityEconomics(
-      {
-        ...selectedSite,
-        billingModel: draftModel,
-        resellerId: draftResellerId,
-        monthlyCardVolume: draftSettledVol,
-        tenantProCount: draftTenantPro,
-        monthlyMarketplaceGmv: draftGmv,
-      },
-      resellers,
-    );
-  }, [
-    selectedSite,
-    draftModel,
-    draftResellerId,
-    draftSettledVol,
-    draftTenantPro,
-    draftGmv,
-    resellers,
-  ]);
 
   const simulatorEcon = useMemo(() => {
     if (!selectedSite) return null;
@@ -394,6 +420,36 @@ export const AdminPortal: React.FC = () => {
         </div>
       )}
 
+      {/* Top-Level Admin HQ View Switch */}
+      <div className="inline-flex flex-wrap bg-surface p-1 rounded-xl border border-border shadow-sm gap-1">
+        <button
+          type="button"
+          onClick={() => setAdminView('portfolio')}
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+            adminView === 'portfolio'
+              ? 'bg-action-primary text-on-action-primary'
+              : 'text-secondary hover:text-primary'
+          }`}
+        >
+          🏢 Portfolio &amp; VARs ({facilities.length} sites)
+        </button>
+        <button
+          type="button"
+          onClick={() => setAdminView('accounting')}
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+            adminView === 'accounting'
+              ? 'bg-action-primary text-on-action-primary'
+              : 'text-secondary hover:text-primary'
+          }`}
+        >
+          📒 Accounting &amp; P&amp;L
+        </button>
+      </div>
+
+      {adminView === 'accounting' ? (
+        <AccountingLedger facilities={facilities} resellers={resellers} />
+      ) : (
+        <>
       {/* Executive Full-Stack Economics Bar */}
       <div className="bg-surface border border-border rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -426,16 +482,51 @@ export const AdminPortal: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        {/* Headline Counts Strip */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="p-3 rounded-xl bg-surface-subtle border border-border">
+            <div className="text-[11px] text-secondary">Total Facilities</div>
+            <div className="text-base font-bold text-primary mt-0.5">
+              {facilities.length} Sites ({portfolioSummary.liveSites} Live
+              {portfolioSummary.pendingSites > 0
+                ? `, ${portfolioSummary.pendingSites} Pending`
+                : ''}
+              )
+            </div>
+            <div className="text-[11px] text-secondary">
+              {portfolioSummary.totalUnits.toLocaleString()} total storage units
+            </div>
+          </div>
+          <div className="p-3 rounded-xl bg-surface-subtle border border-border">
+            <div className="text-[11px] text-secondary">Active VAR / ISO Partners</div>
+            <div className="text-base font-bold text-primary mt-0.5">
+              {resellers.length} Partners
+            </div>
+            <div className="text-[11px] text-secondary">
+              {partnerRollups.filter((p) => p.totalSites > 0).length} with active sites
+            </div>
+          </div>
+          <div className="p-3 rounded-xl bg-surface-subtle border border-border">
+            <div className="text-[11px] text-secondary">Partner Residuals/mo</div>
+            <div className="text-base font-bold text-primary mt-0.5">
+              ${portfolioSummary.varPayout.toFixed(2)}/mo
+            </div>
+            <div className="text-[11px] text-secondary">
+              Annualized: ${Math.round(portfolioSummary.varPayout * 12).toLocaleString()}
+            </div>
+          </div>
           <div className="p-3 rounded-xl bg-surface-subtle border border-border">
             <div className="text-[11px] text-secondary">Settled Card Vol</div>
             <div className="text-base font-bold text-primary mt-0.5">
               ${portfolioSummary.cardVolume.toLocaleString()}/mo
             </div>
             <div className="text-[11px] text-secondary">
-              VAR Payout: ${portfolioSummary.varPayout.toFixed(2)}
+              Across all live merchant rails
             </div>
           </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="p-3 rounded-xl bg-surface-subtle border border-border">
             <div className="text-[11px] text-secondary">
               Core Net (SaaS + Card)
@@ -469,7 +560,7 @@ export const AdminPortal: React.FC = () => {
               Verified buyer take rate
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-success-background border border-success col-span-2 md:col-span-1">
+          <div className="p-3 rounded-xl bg-success-background border border-success">
             <div className="text-[11px] text-secondary font-semibold">
               Total MarkIt Full-Stack Net
             </div>
@@ -480,6 +571,91 @@ export const AdminPortal: React.FC = () => {
               Annualized: $
               {Math.round(portfolioSummary.fullStackNet * 12).toLocaleString()}
             </div>
+          </div>
+        </div>
+
+        {/* Partner / VAR Rollup Table */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-primary">
+              Partner / VAR Rollup ({resellers.length} Partners)
+            </h2>
+            {resellerFilter !== 'ALL' && (
+              <button
+                type="button"
+                onClick={() => setResellerFilter('ALL')}
+                className="text-xs font-semibold text-brand-primary hover:underline cursor-pointer"
+              >
+                Show All Partners
+              </button>
+            )}
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-surface-subtle border-b border-border text-secondary">
+                  <th className="py-2.5 px-3 font-bold">Partner &amp; Region</th>
+                  <th className="py-2.5 px-3 font-bold text-right">Sites</th>
+                  <th className="py-2.5 px-3 font-bold text-right">Card Vol</th>
+                  <th className="py-2.5 px-3 font-bold text-right">Residual</th>
+                  <th className="py-2.5 px-3 font-bold text-right">SaaS Cut</th>
+                  <th className="py-2.5 px-3 font-bold text-right">Total Payout</th>
+                  <th className="py-2.5 px-3 font-bold text-right">MarkIt Net</th>
+                  <th className="py-2.5 px-3 font-bold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {partnerRollups.map((p) => (
+                  <tr
+                    key={p.id}
+                    className={
+                      resellerFilter === p.id
+                        ? 'bg-surface-brand'
+                        : 'hover:bg-surface-subtle'
+                    }
+                  >
+                    <td className="py-2.5 px-3">
+                      <div className="font-bold text-primary">{p.name}</div>
+                      <div className="text-[11px] text-secondary">
+                        {p.region} • {p.procPct}% split
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-semibold text-primary">
+                      {p.totalSites}
+                      <span className="text-[11px] text-secondary font-normal block">
+                        {p.liveSites} live{p.pendingSites > 0 ? ` / ${p.pendingSites} pend` : ''}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono text-primary">
+                      ${p.cardVol.toLocaleString()}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono text-primary">
+                      ${p.procCut.toFixed(2)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono text-primary">
+                      ${p.saasCut.toFixed(2)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono font-bold text-primary">
+                      ${p.totalPayout.toFixed(2)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono font-bold text-success">
+                      ${p.markitNet.toFixed(2)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setResellerFilter(resellerFilter === p.id ? 'ALL' : p.id)
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-surface border border-border text-[11px] font-semibold text-primary hover:border-brand-primary cursor-pointer"
+                      >
+                        {resellerFilter === p.id ? 'Clear' : 'View Sites →'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -737,7 +913,7 @@ export const AdminPortal: React.FC = () => {
         </div>
 
         {/* Right: Staged Site Contract Configurator */}
-        {selectedSite && previewDraftEcon && simulatorEcon && (
+        {selectedSite && simulatorEcon && (
           <div className="lg:col-span-5 bg-surface border border-border rounded-2xl p-5 shadow-sm space-y-4 lg:sticky lg:top-6">
             <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
               <div>
@@ -795,6 +971,7 @@ export const AdminPortal: React.FC = () => {
                     onChange={(e) => setDraftResellerId(e.target.value)}
                     className="w-full px-2.5 py-2 rounded-xl border border-border bg-surface-subtle text-xs font-semibold text-primary"
                   >
+                    <option value="">Direct (No VAR)</option>
                     {resellers.map((vp) => (
                       <option key={vp.id} value={vp.id}>
                         {vp.name} ({vp.processingRevSharePct}%)
@@ -970,6 +1147,9 @@ export const AdminPortal: React.FC = () => {
           </div>
         )}
       </div>
+
+        </>
+      )}
 
       {/* Provision Facility Modal */}
       {showProvisionModal && (

@@ -30,6 +30,7 @@ export const ResellerPortal: React.FC = () => {
     varDefaultRules,
     dealRegistrations,
     activeResellerId,
+    setActiveResellerId,
     updateResellerSettings,
     saveFacilityContract,
     saveVarTemplate,
@@ -109,13 +110,45 @@ export const ResellerPortal: React.FC = () => {
 
   const repSplitPct = activeVar.subAgentSplitPct ?? 25;
 
+  // Keep dealModel valid whenever switching partner orgs
+  useEffect(() => {
+    const allowed = activeVar.authorizedModels || [
+      'MODEL_B_WHOLESALE_VAR_MARKUP',
+      'MODEL_C_DIRECT_BILL_VAR_REVSHARE',
+      'MODEL_D_HYBRID_WAIVED',
+    ];
+    if (!allowed.includes(dealModel)) {
+      setDealModel(allowed[0]);
+    }
+    setDealRetail(activeVar.retailPrice);
+    setDealRep(activeVar.defaultRepName || 'Channel Rep');
+  }, [activeVar.id]);
+
+  // Partner dropdown summaries (site count + monthly gross payout per partner)
+  const partnerSummaries = useMemo(() => {
+    return resellers.map((r) => {
+      const sites = facilities.filter((f) => f.resellerId === r.id);
+      const payout = sites.reduce(
+        (sum, f) => sum + evaluateFacilityEconomics(f, resellers).resellerTotal,
+        0,
+      );
+      return { id: r.id, name: r.name, siteCount: sites.length, payout: +payout.toFixed(2) };
+    });
+  }, [resellers, facilities]);
+
   const partnerTotals = useMemo(() => {
-    return varFacilities.reduce(
+    const base = varFacilities.reduce(
       (acc, f) => {
         const ec = evaluateFacilityEconomics(f, resellers);
         const gross = ec.resellerTotal;
         const repCut = +(gross * (repSplitPct / 100)).toFixed(2);
+        const isPending =
+          f.midStatus === 'UNDERWRITING' || f.midStatus === 'PENDING_BOARDING';
         return {
+          liveCount: acc.liveCount + (isPending ? 0 : 1),
+          pendingCount: acc.pendingCount + (isPending ? 1 : 0),
+          totalUnits: acc.totalUnits + f.totalUnits,
+          cardVol: acc.cardVol + f.monthlyCardVolume,
           procCut: +(acc.procCut + ec.resellerProcCut).toFixed(2),
           saasCut: +(acc.saasCut + ec.resellerSaasCut).toFixed(2),
           grossCut: +(acc.grossCut + gross).toFixed(2),
@@ -123,9 +156,26 @@ export const ResellerPortal: React.FC = () => {
           houseNet: +(acc.houseNet + (gross - repCut)).toFixed(2),
         };
       },
-      { procCut: 0, saasCut: 0, grossCut: 0, repCut: 0, houseNet: 0 },
+      {
+        liveCount: 0,
+        pendingCount: 0,
+        totalUnits: 0,
+        cardVol: 0,
+        procCut: 0,
+        saasCut: 0,
+        grossCut: 0,
+        repCut: 0,
+        houseNet: 0,
+      },
     );
-  }, [varFacilities, resellers, repSplitPct]);
+    const openDeals = varDeals.filter((d) => d.stage !== 'LIVE');
+    const pipelineVol = openDeals.reduce((s, d) => s + d.estMonthlyVolume, 0);
+    return {
+      ...base,
+      openDealCount: openDeals.length,
+      pipelineVol,
+    };
+  }, [varFacilities, varDeals, resellers, repSplitPct]);
 
   const applyDefaultRetailPrice = (price: number) => {
     const clean = Math.max(activeVar.wholesaleFloor, Math.round(price));
@@ -237,9 +287,21 @@ export const ResellerPortal: React.FC = () => {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1.5 rounded-xl bg-surface-subtle border border-border text-xs font-semibold text-secondary">
-              Switch Partner Org via Demo Switcher ↗
-            </span>
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-secondary">
+              <span>Partner Org</span>
+              <select
+                value={activeVar.id}
+                onChange={(e) => setActiveResellerId(e.target.value)}
+                aria-label="Select partner organization"
+                className="px-2.5 py-1.5 rounded-xl bg-surface-subtle border border-border text-xs font-bold text-primary cursor-pointer"
+              >
+                {partnerSummaries.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} — {p.siteCount} {p.siteCount === 1 ? 'site' : 'sites'} · ${p.payout.toFixed(0)}/mo
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               type="button"
               onClick={() => {
@@ -253,7 +315,35 @@ export const ResellerPortal: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="p-3.5 rounded-xl bg-surface-subtle border border-border">
+            <div className="text-[11px] text-secondary font-medium">
+              Partner Sites
+            </div>
+            <div className="text-lg font-bold text-primary mt-0.5">
+              {partnerTotals.liveCount} Live
+              {partnerTotals.pendingCount > 0 && (
+                <span className="text-xs font-semibold text-warning ml-1.5">
+                  +{partnerTotals.pendingCount} Pending
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-secondary">
+              {partnerTotals.totalUnits.toLocaleString()} units • ${partnerTotals.cardVol.toLocaleString()}/mo vol
+            </div>
+          </div>
+          <div className="p-3.5 rounded-xl bg-surface-subtle border border-border">
+            <div className="text-[11px] text-secondary font-medium">
+              Open Deal Pipeline
+            </div>
+            <div className="text-lg font-bold text-primary mt-0.5">
+              {partnerTotals.openDealCount}{' '}
+              {partnerTotals.openDealCount === 1 ? 'Deal' : 'Deals'}
+            </div>
+            <div className="text-[11px] text-secondary">
+              ${partnerTotals.pipelineVol.toLocaleString()}/mo est. card vol
+            </div>
+          </div>
           <div className="p-3.5 rounded-xl bg-success-background border border-success">
             <div className="text-[11px] text-secondary font-semibold">
               Gross Partner Payout/mo
@@ -261,33 +351,22 @@ export const ResellerPortal: React.FC = () => {
             <div className="text-lg font-bold text-success mt-0.5">
               ${partnerTotals.grossCut.toFixed(2)}/mo
             </div>
-            <div className="text-[11px] text-secondary">
-              {varFacilities.length} live merchant locations
+            <div className="text-[11px] text-success">
+              ${Math.round(partnerTotals.grossCut * 12).toLocaleString()}/yr annualized
             </div>
           </div>
           <div className="p-3.5 rounded-xl bg-surface-subtle border border-border">
             <div className="text-[11px] text-secondary font-medium">
-              Processing Residuals
+              Residuals vs. SaaS
             </div>
-            <div className="text-lg font-bold text-primary mt-0.5">
-              ${partnerTotals.procCut.toFixed(2)}/mo
-            </div>
-            <div className="text-[11px] text-secondary">
-              {activeVar.processingRevSharePct}% of 135 bps card spread
-            </div>
-          </div>
-          <div className="p-3.5 rounded-xl bg-surface-subtle border border-border">
-            <div className="text-[11px] text-secondary font-medium">
-              SaaS Markup &amp; Rev-Share
-            </div>
-            <div className="text-lg font-bold text-primary mt-0.5">
-              ${partnerTotals.saasCut.toFixed(2)}/mo
+            <div className="text-sm font-bold text-primary mt-1">
+              ${partnerTotals.procCut.toFixed(2)} bps • ${partnerTotals.saasCut.toFixed(2)} SaaS
             </div>
             <div className="text-[11px] text-secondary">
-              100% Model B spread + 40% C/D
+              {activeVar.processingRevSharePct}% of 135 bps + B/C/D cut
             </div>
           </div>
-          <div className="p-3.5 rounded-xl bg-surface-subtle border border-border">
+          <div className="p-3.5 rounded-xl bg-surface-subtle border border-border col-span-2 md:col-span-1">
             <div className="text-[11px] text-secondary font-medium">
               Net House Retention
             </div>
@@ -383,6 +462,76 @@ export const ResellerPortal: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {/* Scannable Portfolio Summary Table */}
+            {varFacilities.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border border-border">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-surface-subtle border-b border-border text-secondary">
+                      <th className="py-2 px-3 font-bold">Site</th>
+                      <th className="py-2 px-3 font-bold">Plan</th>
+                      <th className="py-2 px-3 font-bold">MID</th>
+                      <th className="py-2 px-3 font-bold text-right">Card Vol</th>
+                      <th className="py-2 px-3 font-bold text-right">Residual</th>
+                      <th className="py-2 px-3 font-bold text-right">SaaS Cut</th>
+                      <th className="py-2 px-3 font-bold text-right">Gross/mo</th>
+                      <th className="py-2 px-3 font-bold text-right">Net House</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {varFacilities.map((f) => {
+                      const ec = evaluateFacilityEconomics(f, resellers);
+                      const repCut = +(ec.resellerTotal * (repSplitPct / 100)).toFixed(2);
+                      const houseNet = +(ec.resellerTotal - repCut).toFixed(2);
+                      const isPending =
+                        f.midStatus === 'UNDERWRITING' ||
+                        f.midStatus === 'PENDING_BOARDING';
+                      const code = f.billingModel
+                        ? BILLING_MODEL_BADGES[f.billingModel].code
+                        : 'Direct';
+                      return (
+                        <tr key={`sum-${f.id}`} className="hover:bg-surface-subtle">
+                          <td className="py-2 px-3">
+                            <div className="font-bold text-primary">{f.name}</div>
+                            <div className="text-[11px] text-secondary">
+                              {f.city} • {f.totalUnits} units
+                            </div>
+                          </td>
+                          <td className="py-2 px-3 font-semibold text-primary">{code}</td>
+                          <td className="py-2 px-3">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold border border-border ${
+                                isPending
+                                  ? 'bg-warning-background text-warning'
+                                  : 'bg-success-background text-success'
+                              }`}
+                            >
+                              {isPending ? 'Pending' : 'Live'}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 text-right font-mono text-primary">
+                            ${f.monthlyCardVolume.toLocaleString()}
+                          </td>
+                          <td className="py-2 px-3 text-right font-mono text-primary">
+                            ${ec.resellerProcCut.toFixed(2)}
+                          </td>
+                          <td className="py-2 px-3 text-right font-mono text-primary">
+                            ${ec.resellerSaasCut.toFixed(2)}
+                          </td>
+                          <td className="py-2 px-3 text-right font-mono font-bold text-success">
+                            ${ec.resellerTotal.toFixed(2)}
+                          </td>
+                          <td className="py-2 px-3 text-right font-mono font-bold text-primary">
+                            ${houseNet.toFixed(2)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             <div className="space-y-3">
               {varFacilities.map((f) => {

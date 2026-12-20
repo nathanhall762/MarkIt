@@ -342,10 +342,13 @@ export function evaluateFacilityEconomics(
   facility: Facility,
   resellers: ResellerPartner[],
 ): EconomicsBreakdown {
-  const vp =
-    resellers.find((v) => v.id === facility.resellerId) || resellers[0];
+  const vp = facility.resellerId
+    ? resellers.find((v) => v.id === facility.resellerId) || null
+    : null;
   const spread = +(facility.monthlyCardVolume * 0.0135).toFixed(2);
-  const resellerProcCut = +(spread * (vp.processingRevSharePct / 100)).toFixed(2);
+  const resellerProcCut = vp
+    ? +(spread * (vp.processingRevSharePct / 100)).toFixed(2)
+    : 0;
   const markitProcCut = +(spread - resellerProcCut).toFixed(2);
 
   let facilitySaasFee = 0;
@@ -353,9 +356,11 @@ export function evaluateFacilityEconomics(
   let markitSaasCut = 0;
   let note = '';
 
+  const baseFloor = vp ? vp.wholesaleFloor : 49;
+  const baseRetail = vp ? vp.retailPrice : 199;
   const effectiveRetailPrice = Math.max(
-    vp.wholesaleFloor,
-    facility.customRetailPrice ?? vp.retailPrice,
+    baseFloor,
+    facility.customRetailPrice ?? baseRetail,
   );
 
   const model = facility.billingModel || 'MODEL_A_FREE_TROJAN_HORSE';
@@ -364,19 +369,27 @@ export function evaluateFacilityEconomics(
     note = '$0 Free CRM • Monetized via Processing + Vault Pro';
   } else if (model === 'MODEL_B_WHOLESALE_VAR_MARKUP') {
     facilitySaasFee = effectiveRetailPrice;
-    markitSaasCut = vp.wholesaleFloor;
-    resellerSaasCut = effectiveRetailPrice - vp.wholesaleFloor;
-    note = `Facility pays VAR $${facilitySaasFee}/mo • VAR pays MarkIt $${markitSaasCut}/mo wholesale`;
+    if (vp) {
+      markitSaasCut = vp.wholesaleFloor;
+      resellerSaasCut = effectiveRetailPrice - vp.wholesaleFloor;
+      note = `Facility pays VAR $${facilitySaasFee}/mo • VAR pays MarkIt $${markitSaasCut}/mo wholesale`;
+    } else {
+      markitSaasCut = effectiveRetailPrice;
+      resellerSaasCut = 0;
+      note = `Direct site pays MarkIt $${facilitySaasFee}/mo (no VAR assigned)`;
+    }
   } else if (model === 'MODEL_C_DIRECT_BILL_VAR_REVSHARE') {
     facilitySaasFee = 199;
-    resellerSaasCut = +(199 * 0.4).toFixed(2);
+    resellerSaasCut = vp ? +(199 * 0.4).toFixed(2) : 0;
     markitSaasCut = +(199 - resellerSaasCut).toFixed(2);
-    note = `MarkIt bills Facility $199/mo • VAR gets 40% ($${resellerSaasCut}/mo)`;
+    note = vp
+      ? `MarkIt bills Facility $199/mo • VAR gets 40% ($${resellerSaasCut}/mo)`
+      : 'MarkIt bills Direct Facility $199/mo (100% MarkIt)';
   } else {
     const waived = facility.monthlyCardVolume >= 10000;
     facilitySaasFee = waived ? 0 : 199;
-    resellerSaasCut = waived ? 0 : +(199 * 0.4).toFixed(2);
-    markitSaasCut = waived ? 0 : +(199 * 0.6).toFixed(2);
+    resellerSaasCut = waived || !vp ? 0 : +(199 * 0.4).toFixed(2);
+    markitSaasCut = waived ? 0 : +(199 - resellerSaasCut).toFixed(2);
     note = waived
       ? 'WAIVED ($0/mo) — Card Volume >= $10,000/mo'
       : '$199/mo Active — Volume < $10,000/mo';
