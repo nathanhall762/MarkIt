@@ -260,14 +260,19 @@ export const usePlatformStore = create<PlatformState>()(
           const wasLocked =
             target.gatePinStatus.toLowerCase().includes('suspended') ||
             target.gatePinStatus.toLowerCase().includes('overlock');
+          const existingCode =
+            target.gatePin ||
+            (target.gatePinStatus.match(/#\d{4,6}/)?.[0] ??
+              `#${Math.floor(1000 + Math.random() * 8999)}`);
           const restoredPin = wasLocked
-            ? `#${Math.floor(1000 + Math.random() * 8999)} Active`
+            ? `${existingCode} Active`
             : target.gatePinStatus;
           const nextUnits = s.units.map((u) =>
             u.id === unitId
               ? {
                   ...u,
                   status: 'Occupied' as const,
+                  gatePin: existingCode,
                   gatePinStatus: restoredPin,
                   paidThrough: 'Dec 31, 2026',
                 }
@@ -295,11 +300,17 @@ export const usePlatformStore = create<PlatformState>()(
           const isLocked =
             target.gatePinStatus.toLowerCase().includes('suspended') ||
             target.gatePinStatus.toLowerCase().includes('overlock');
+          const existingCode =
+            target.gatePin ||
+            (target.gatePinStatus.match(/#\d{4,6}/)?.[0] ??
+              `#${Math.floor(1000 + Math.random() * 8999)}`);
           const nextPin = isLocked
-            ? `#${Math.floor(1000 + Math.random() * 8999)} Active`
+            ? `${existingCode} Active`
             : 'Suspended (Overlocked)';
           const nextUnits = s.units.map((u) =>
-            u.id === unitId ? { ...u, gatePinStatus: nextPin } : u,
+            u.id === unitId
+              ? { ...u, gatePin: existingCode, gatePinStatus: nextPin }
+              : u,
           );
           const entry: AuditLogEntry = {
             id: makeId('aud'),
@@ -736,14 +747,19 @@ export const usePlatformStore = create<PlatformState>()(
           const wasLocked =
             target.gatePinStatus.toLowerCase().includes('suspended') ||
             target.gatePinStatus.toLowerCase().includes('overlock');
+          const existingCode =
+            target.gatePin ||
+            (target.gatePinStatus.match(/#\d{4,6}/)?.[0] ??
+              `#${Math.floor(1000 + Math.random() * 8999)}`);
           const restoredPin = wasLocked
-            ? `#${Math.floor(1000 + Math.random() * 8999)} Active`
+            ? `${existingCode} Active`
             : target.gatePinStatus;
           const nextUnits = s.units.map((u) =>
             u.id === unitId
               ? {
                   ...u,
                   status: 'Occupied' as const,
+                  gatePin: existingCode,
                   gatePinStatus: restoredPin,
                   paidThrough: 'Dec 31, 2026',
                 }

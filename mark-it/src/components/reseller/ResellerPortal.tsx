@@ -31,6 +31,7 @@ export const ResellerPortal: React.FC = () => {
     dealRegistrations,
     activeResellerId,
     setActiveResellerId,
+    setSelectedFacilityId,
     updateResellerSettings,
     saveFacilityContract,
     saveVarTemplate,
@@ -41,12 +42,44 @@ export const ResellerPortal: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<ResellerTab>('portfolio');
   const [toast, setToast] = useState<string | null>(null);
+  const [portfolioSearch, setPortfolioSearch] = useState('');
+  const [portfolioFilter, setPortfolioFilter] = useState<'ALL' | 'LIVE' | 'PENDING' | BillingModelId>('ALL');
+  const [editingSiteId, setEditingSiteId] = useState<string | null>(null);
+  const [statementPeriod, setStatementPeriod] = useState<'monthly' | 'quarterly' | 'annual'>('monthly');
+  const stmtMult = statementPeriod === 'annual' ? 12 : statementPeriod === 'quarterly' ? 3 : 1;
 
   const activeVar =
     resellers.find((v) => v.id === activeResellerId) || resellers[0];
   const varFacilities = useMemo(
     () => facilities.filter((f) => f.resellerId === activeVar.id),
     [facilities, activeVar.id],
+  );
+  const filteredVarFacilities = useMemo(() => {
+    const q = portfolioSearch.trim().toLowerCase();
+    return varFacilities.filter((f) => {
+      const isPending =
+        f.midStatus === 'UNDERWRITING' || f.midStatus === 'PENDING_BOARDING';
+      if (portfolioFilter === 'LIVE' && isPending) return false;
+      if (portfolioFilter === 'PENDING' && !isPending) return false;
+      if (
+        portfolioFilter !== 'ALL' &&
+        portfolioFilter !== 'LIVE' &&
+        portfolioFilter !== 'PENDING' &&
+        f.billingModel !== portfolioFilter
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        f.name.toLowerCase().includes(q) ||
+        f.city.toLowerCase().includes(q) ||
+        f.brand.toLowerCase().includes(q)
+      );
+    });
+  }, [varFacilities, portfolioSearch, portfolioFilter]);
+  const editingFacility = useMemo(
+    () => filteredVarFacilities.find((f) => f.id === editingSiteId) || filteredVarFacilities[0] || null,
+    [filteredVarFacilities, editingSiteId],
   );
   const varDeals = useMemo(
     () => dealRegistrations.filter((d) => d.resellerId === activeVar.id),
@@ -463,8 +496,42 @@ export const ResellerPortal: React.FC = () => {
               </div>
             </div>
 
-            {/* Scannable Portfolio Summary Table */}
-            {varFacilities.length > 0 && (
+            {/* Search & Filter Bar */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <input
+                type="text"
+                placeholder="Search merchant name, city, or brand..."
+                value={portfolioSearch}
+                onChange={(e) => setPortfolioSearch(e.target.value)}
+                className="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl border border-border bg-surface-subtle text-primary"
+              />
+              {(
+                [
+                  { id: 'ALL', label: `All (${varFacilities.length})` },
+                  { id: 'LIVE', label: `Live (${partnerTotals.liveCount})` },
+                  { id: 'PENDING', label: `Pending (${partnerTotals.pendingCount})` },
+                  { id: 'MODEL_B_WHOLESALE_VAR_MARKUP', label: 'Model B' },
+                  { id: 'MODEL_C_DIRECT_BILL_VAR_REVSHARE', label: 'Model C' },
+                  { id: 'MODEL_D_HYBRID_WAIVED', label: 'Model D' },
+                ] as const
+              ).map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setPortfolioFilter(pill.id)}
+                  className={`px-2.5 py-1 rounded-full border font-bold cursor-pointer ${
+                    portfolioFilter === pill.id
+                      ? 'bg-action-primary text-on-action-primary border-action-primary'
+                      : 'bg-surface-subtle text-secondary hover:text-primary border-border'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Single-Source-of-Truth Portfolio Table (Click Row to Edit) */}
+            {filteredVarFacilities.length > 0 ? (
               <div className="overflow-x-auto rounded-xl border border-border">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
@@ -477,10 +544,11 @@ export const ResellerPortal: React.FC = () => {
                       <th className="py-2 px-3 font-bold text-right">SaaS Cut</th>
                       <th className="py-2 px-3 font-bold text-right">Gross/mo</th>
                       <th className="py-2 px-3 font-bold text-right">Net House</th>
+                      <th className="py-2 px-3 font-bold text-right">Manage</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {varFacilities.map((f) => {
+                    {filteredVarFacilities.map((f) => {
                       const ec = evaluateFacilityEconomics(f, resellers);
                       const repCut = +(ec.resellerTotal * (repSplitPct / 100)).toFixed(2);
                       const houseNet = +(ec.resellerTotal - repCut).toFixed(2);
@@ -490,8 +558,15 @@ export const ResellerPortal: React.FC = () => {
                       const code = f.billingModel
                         ? BILLING_MODEL_BADGES[f.billingModel].code
                         : 'Direct';
+                      const isSelected = editingFacility?.id === f.id;
                       return (
-                        <tr key={`sum-${f.id}`} className="hover:bg-surface-subtle">
+                        <tr
+                          key={`sum-${f.id}`}
+                          onClick={() => setEditingSiteId(f.id)}
+                          className={`cursor-pointer ${
+                            isSelected ? 'bg-surface-brand' : 'hover:bg-surface-subtle'
+                          }`}
+                        >
                           <td className="py-2 px-3">
                             <div className="font-bold text-primary">{f.name}</div>
                             <div className="text-[11px] text-secondary">
@@ -525,189 +600,210 @@ export const ResellerPortal: React.FC = () => {
                           <td className="py-2 px-3 text-right font-mono font-bold text-primary">
                             ${houseNet.toFixed(2)}
                           </td>
+                          <td className="py-2 px-3 text-right">
+                            <a
+                              href="/facility"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedFacilityId(f.id);
+                              }}
+                              className="px-2 py-1 rounded-lg bg-surface border border-border text-[10px] font-bold text-primary hover:border-brand-primary"
+                            >
+                              Open CRM ▸
+                            </a>
+                          </td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
               </div>
+            ) : (
+              <div className="p-6 text-center text-xs text-secondary rounded-xl bg-surface-subtle border border-border">
+                {varFacilities.length === 0
+                  ? `No live facilities assigned to ${activeVar.name} yet. Promote a deal in Deal Reg & MID Boarding to onboard a merchant.`
+                  : 'No merchant sites match your active search/filter.'}
+              </div>
             )}
 
-            <div className="space-y-3">
-              {varFacilities.map((f) => {
-                const ec = evaluateFacilityEconomics(f, resellers);
-                const badge = f.billingModel
-                  ? BILLING_MODEL_BADGES[f.billingModel]
-                  : BILLING_MODEL_BADGES.MODEL_B_WHOLESALE_VAR_MARKUP;
-                const draftPriceVal =
-                  customPriceDrafts[f.id] ??
-                  String(f.customRetailPrice ?? activeVar.retailPrice);
-                return (
-                  <div
-                    key={f.id}
-                    className="p-4 rounded-2xl bg-surface-subtle border border-border space-y-3"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-primary">
-                            {f.name}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-brand text-brand-primary border border-border">
-                            {badge.shortLabel}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success-background text-success border border-border">
-                            {f.midStatus || 'LIVE_TSYS'}
-                          </span>
-                        </div>
-                        <div className="text-xs text-secondary">
-                          {f.city} • Card Vol:{' '}
-                          <strong className="text-primary">
-                            ${f.monthlyCardVolume.toLocaleString()}/mo
-                          </strong>{' '}
-                          • {ec.note}
-                        </div>
+            {/* Selected Site Plan & Pricing Drawer (replaces duplicated stacked cards) */}
+            {editingFacility && (() => {
+              const f = editingFacility;
+              const ec = evaluateFacilityEconomics(f, resellers);
+              const badge = f.billingModel
+                ? BILLING_MODEL_BADGES[f.billingModel]
+                : BILLING_MODEL_BADGES.MODEL_B_WHOLESALE_VAR_MARKUP;
+              const draftPriceVal =
+                customPriceDrafts[f.id] ??
+                String(f.customRetailPrice ?? activeVar.retailPrice);
+              return (
+                <div
+                  key={f.id}
+                  className="p-4 rounded-2xl bg-surface-subtle border-2 border-brand-primary/40 space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-brand-primary">
+                          Selected Merchant Controls
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-brand text-brand-primary border border-border">
+                          {badge.shortLabel}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success-background text-success border border-border">
+                          {f.midStatus || 'LIVE_TSYS'}
+                        </span>
                       </div>
+                      <div className="text-sm font-bold text-primary">{f.name}</div>
+                      <div className="text-xs text-secondary">
+                        {f.city} • Card Vol:{' '}
+                        <strong className="text-primary">
+                          ${f.monthlyCardVolume.toLocaleString()}/mo
+                        </strong>{' '}
+                        • {ec.note}
+                      </div>
+                    </div>
 
+                    <div className="flex items-center gap-3">
                       <div className="text-right text-xs">
                         <div className="font-bold text-success text-sm">
                           ${ec.resellerTotal.toFixed(2)}/mo Partner Cut
                         </div>
                         <div className="text-secondary">
-                          Residual: ${ec.resellerProcCut.toFixed(2)} + SaaS
-                          Margin: ${ec.resellerSaasCut.toFixed(2)}
+                          Residual: ${ec.resellerProcCut.toFixed(2)} + SaaS Margin: ${ec.resellerSaasCut.toFixed(2)}
                         </div>
                       </div>
-                    </div>
-
-                    {f.billingModel === 'MODEL_B_WHOLESALE_VAR_MARKUP' && (
-                      <div className="p-3 rounded-xl bg-surface border border-border flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div>
-                          <span className="font-bold text-primary">
-                            Per-Facility Model B Retail Pricing:
-                          </span>{' '}
-                          <span className="text-secondary">
-                            Currently{' '}
-                            <strong className="text-primary">
-                              ${ec.effectiveRetailPrice}/mo
-                            </strong>{' '}
-                            (
-                            {f.customRetailPrice
-                              ? 'Custom Site Override'
-                              : `Partner Default $${activeVar.retailPrice}`}
-                            )
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <input
-                            type="number"
-                            min={activeVar.wholesaleFloor}
-                            value={draftPriceVal}
-                            onChange={(e) =>
-                              setCustomPriceDrafts((prev) => ({
-                                ...prev,
-                                [f.id]: e.target.value,
-                              }))
-                            }
-                            className="w-20 px-2.5 py-1 rounded-lg border border-border bg-surface-subtle text-xs font-bold text-primary"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const parsed = Math.max(
-                                activeVar.wholesaleFloor,
-                                Number(draftPriceVal) || activeVar.retailPrice,
-                              );
-                              saveFacilityContract(f.id, {
-                                customRetailPrice: parsed,
-                              });
-                              setToast(
-                                `Updated ${f.city} retail SaaS price to $${parsed}/mo ($${parsed - activeVar.wholesaleFloor}/mo partner margin).`,
-                              );
-                            }}
-                            className="px-3 py-1 rounded-lg bg-action-primary hover:bg-action-primary-hover text-on-action-primary font-semibold cursor-pointer"
-                          >
-                            Apply Custom Price
-                          </button>
-                          {f.customRetailPrice != null && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                saveFacilityContract(f.id, {
-                                  customRetailPrice: null,
-                                });
-                                setCustomPriceDrafts((prev) => {
-                                  const next = { ...prev };
-                                  delete next[f.id];
-                                  return next;
-                                });
-                                setToast(
-                                  `Reset ${f.city} back to partner default ($${activeVar.retailPrice}/mo).`,
-                                );
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-surface-subtle border border-border font-semibold text-secondary hover:text-primary cursor-pointer"
-                            >
-                              Use Default
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Contract-Guarded Plan Selector */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                      {BILLING_MODELS.map((bm) => {
-                        const allowed = authorizedModels.includes(bm.id);
-                        const active = f.billingModel === bm.id;
-                        return (
-                          <button
-                            key={bm.id}
-                            type="button"
-                            disabled={!allowed}
-                            onClick={() => {
-                              saveFacilityContract(f.id, {
-                                billingModel: bm.id,
-                              });
-                              setToast(
-                                `Updated ${f.city} plan to ${BILLING_MODEL_BADGES[bm.id].shortLabel}.`,
-                              );
-                            }}
-                            className={`p-2.5 rounded-xl text-left text-xs font-semibold border transition ${
-                              active
-                                ? 'border-action-primary bg-surface-brand text-primary cursor-pointer'
-                                : allowed
-                                  ? 'border-border bg-surface text-secondary hover:text-primary cursor-pointer'
-                                  : 'border-border bg-surface-subtle text-text-disabled opacity-65 cursor-not-allowed'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-1">
-                              <span>
-                                {active ? '● ' : '○ '}
-                                {BILLING_MODEL_BADGES[bm.id].code}
-                              </span>
-                              {!allowed && (
-                                <span className="text-[10px] font-bold text-warning">
-                                  HQ Approval
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-[11px] font-normal mt-0.5 truncate">
-                              {BILLING_MODEL_BADGES[bm.id].summary}
-                            </div>
-                          </button>
-                        );
-                      })}
+                      <a
+                        href="/facility"
+                        onClick={() => setSelectedFacilityId(f.id)}
+                        className="px-3 py-1.5 rounded-xl bg-action-primary hover:bg-action-primary-hover text-on-action-primary text-xs font-bold"
+                      >
+                        Open Store CRM ▸
+                      </a>
                     </div>
                   </div>
-                );
-              })}
 
-              {varFacilities.length === 0 && (
-                <div className="p-6 text-center text-xs text-secondary rounded-xl bg-surface-subtle border border-border">
-                  No live facilities assigned to {activeVar.name} yet. Promote a deal in Deal Reg &amp; MID Boarding to onboard a merchant.
+                  {f.billingModel === 'MODEL_B_WHOLESALE_VAR_MARKUP' && (
+                    <div className="p-3 rounded-xl bg-surface border border-border flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div>
+                        <span className="font-bold text-primary">
+                          Per-Facility Model B Retail Pricing:
+                        </span>{' '}
+                        <span className="text-secondary">
+                          Currently{' '}
+                          <strong className="text-primary">
+                            ${ec.effectiveRetailPrice}/mo
+                          </strong>{' '}
+                          (
+                          {f.customRetailPrice
+                            ? 'Custom Site Override'
+                            : `Partner Default $${activeVar.retailPrice}`}
+                          )
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <input
+                          type="number"
+                          min={activeVar.wholesaleFloor}
+                          value={draftPriceVal}
+                          onChange={(e) =>
+                            setCustomPriceDrafts((prev) => ({
+                              ...prev,
+                              [f.id]: e.target.value,
+                            }))
+                          }
+                          className="w-20 px-2.5 py-1 rounded-lg border border-border bg-surface-subtle text-xs font-bold text-primary"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const parsed = Math.max(
+                              activeVar.wholesaleFloor,
+                              Number(draftPriceVal) || activeVar.retailPrice,
+                            );
+                            saveFacilityContract(f.id, {
+                              customRetailPrice: parsed,
+                            });
+                            setToast(
+                              `Updated ${f.city} retail SaaS price to $${parsed}/mo ($${parsed - activeVar.wholesaleFloor}/mo partner margin).`,
+                            );
+                          }}
+                          className="px-3 py-1 rounded-lg bg-action-primary hover:bg-action-primary-hover text-on-action-primary font-semibold cursor-pointer"
+                        >
+                          Apply Custom Price
+                        </button>
+                        {f.customRetailPrice != null && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              saveFacilityContract(f.id, {
+                                customRetailPrice: null,
+                              });
+                              setCustomPriceDrafts((prev) => {
+                                const next = { ...prev };
+                                delete next[f.id];
+                                return next;
+                              });
+                              setToast(
+                                `Reset ${f.city} back to partner default ($${activeVar.retailPrice}/mo).`,
+                              );
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-surface-subtle border border-border font-semibold text-secondary hover:text-primary cursor-pointer"
+                          >
+                            Use Default
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Contract-Guarded Plan Selector */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                    {BILLING_MODELS.map((bm) => {
+                      const allowed = authorizedModels.includes(bm.id);
+                      const active = f.billingModel === bm.id;
+                      return (
+                        <button
+                          key={bm.id}
+                          type="button"
+                          disabled={!allowed}
+                          onClick={() => {
+                            saveFacilityContract(f.id, {
+                              billingModel: bm.id,
+                            });
+                            setToast(
+                              `Updated ${f.city} plan to ${BILLING_MODEL_BADGES[bm.id].shortLabel}.`,
+                            );
+                          }}
+                          className={`p-2.5 rounded-xl text-left text-xs font-semibold border transition ${
+                            active
+                              ? 'border-action-primary bg-surface-brand text-primary cursor-pointer'
+                              : allowed
+                                ? 'border-border bg-surface text-secondary hover:text-primary cursor-pointer'
+                                : 'border-border bg-surface-subtle text-text-disabled opacity-65 cursor-not-allowed'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span>
+                              {active ? '● ' : '○ '}
+                              {BILLING_MODEL_BADGES[bm.id].code}
+                            </span>
+                            {!allowed && (
+                              <span className="text-[10px] font-bold text-warning">
+                                HQ Approval
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] font-normal mt-0.5 truncate">
+                            {BILLING_MODEL_BADGES[bm.id].summary}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
-            </div>
+              );
+            })()}
           </div>
         )}
 
@@ -912,6 +1008,29 @@ export const ResellerPortal: React.FC = () => {
                         <strong className="text-primary">
                           ${d.estMonthlyVolume.toLocaleString()}/mo
                         </strong>{' '}
+                        • Est. Payout:{' '}
+                        <strong className="text-success">
+                          +$
+                          {evaluateFacilityEconomics(
+                            {
+                              id: d.id,
+                              name: d.facilityName,
+                              brand: d.brand,
+                              city: d.city,
+                              region: activeVar.region,
+                              lat: 0,
+                              lng: 0,
+                              resellerId: d.resellerId,
+                              billingModel: d.proposedModel,
+                              customRetailPrice: d.proposedRetailPrice,
+                              monthlyCardVolume: d.estMonthlyVolume,
+                              totalUnits: d.totalUnits,
+                              occupiedUnits: d.totalUnits,
+                            },
+                            resellers,
+                          ).resellerTotal.toFixed(2)}
+                          /mo
+                        </strong>{' '}
                         • Rep: <strong className="text-primary">{d.salesRep}</strong>{' '}
                         • Created {d.createdAt}
                       </div>
@@ -957,13 +1076,34 @@ export const ResellerPortal: React.FC = () => {
             <div className="p-4 rounded-xl bg-surface-subtle border border-border flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="space-y-0.5">
                 <div className="font-bold text-primary">
-                  Monthly Residual Ledger &amp; Sub-Agent Commission Split
+                  {statementPeriod === 'annual'
+                    ? 'Annualized'
+                    : statementPeriod === 'quarterly'
+                      ? 'Quarterly'
+                      : 'Monthly'}{' '}
+                  Residual Ledger &amp; Sub-Agent Commission Split
                 </div>
                 <div className="text-secondary">
                   Adjust house vs. field rep split percentage and export downloadable CSV payout statements.
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex bg-surface p-0.5 rounded-lg border border-border gap-0.5">
+                  {(['monthly', 'quarterly', 'annual'] as const).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setStatementPeriod(p)}
+                      className={`px-2 py-1 rounded-md text-[11px] font-bold capitalize cursor-pointer ${
+                        statementPeriod === p
+                          ? 'bg-action-primary text-on-action-primary'
+                          : 'text-secondary hover:text-primary'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
                 <span className="font-semibold text-primary">
                   Rep Commission ({activeVar.defaultRepName || 'Field Rep'}):
                 </span>
@@ -1038,22 +1178,22 @@ export const ResellerPortal: React.FC = () => {
                           {badge}
                         </td>
                         <td className="py-2.5 px-3 font-mono text-primary">
-                          ${f.monthlyCardVolume.toLocaleString()}
+                          ${(f.monthlyCardVolume * stmtMult).toLocaleString()}
                         </td>
                         <td className="py-2.5 px-3 font-mono text-primary">
-                          ${ec.resellerProcCut.toFixed(2)}
+                          ${(ec.resellerProcCut * stmtMult).toFixed(2)}
                         </td>
                         <td className="py-2.5 px-3 font-mono text-primary">
-                          ${ec.resellerSaasCut.toFixed(2)}
+                          ${(ec.resellerSaasCut * stmtMult).toFixed(2)}
                         </td>
                         <td className="py-2.5 px-3 font-mono font-bold text-success">
-                          ${ec.resellerTotal.toFixed(2)}
+                          ${(ec.resellerTotal * stmtMult).toFixed(2)}
                         </td>
                         <td className="py-2.5 px-3 font-mono text-secondary">
-                          -${repCut.toFixed(2)}
+                          -${(repCut * stmtMult).toFixed(2)}
                         </td>
                         <td className="py-2.5 px-3 font-mono font-bold text-primary">
-                          ${houseNet.toFixed(2)}
+                          ${(houseNet * stmtMult).toFixed(2)}
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           <span
@@ -1073,22 +1213,27 @@ export const ResellerPortal: React.FC = () => {
                 <tfoot>
                   <tr className="bg-surface-subtle border-t border-border font-bold text-primary">
                     <td className="py-2.5 px-3" colSpan={3}>
-                      Monthly Partner Total ({varFacilities.length} merchants)
+                      {statementPeriod === 'annual'
+                        ? 'Annualized'
+                        : statementPeriod === 'quarterly'
+                          ? 'Quarterly'
+                          : 'Monthly'}{' '}
+                      Partner Total ({varFacilities.length} merchants)
                     </td>
                     <td className="py-2.5 px-3 font-mono">
-                      ${partnerTotals.procCut.toFixed(2)}
+                      ${(partnerTotals.procCut * stmtMult).toFixed(2)}
                     </td>
                     <td className="py-2.5 px-3 font-mono">
-                      ${partnerTotals.saasCut.toFixed(2)}
+                      ${(partnerTotals.saasCut * stmtMult).toFixed(2)}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-success">
-                      ${partnerTotals.grossCut.toFixed(2)}
+                      ${(partnerTotals.grossCut * stmtMult).toFixed(2)}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-secondary">
-                      -${partnerTotals.repCut.toFixed(2)}
+                      -${(partnerTotals.repCut * stmtMult).toFixed(2)}
                     </td>
                     <td className="py-2.5 px-3 font-mono">
-                      ${partnerTotals.houseNet.toFixed(2)}
+                      ${(partnerTotals.houseNet * stmtMult).toFixed(2)}
                     </td>
                     <td />
                   </tr>

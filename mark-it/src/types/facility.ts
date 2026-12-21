@@ -80,6 +80,7 @@ export interface FacilityUnit {
   tenantName: string;
   tenantEmail: string;
   tenantPhone: string;
+  gatePin?: string;
   gatePinStatus: string;
   monthlyRent: number;
   streetRate: number;
