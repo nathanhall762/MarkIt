@@ -8,7 +8,8 @@ import { useVaultStore } from '../lib/vaultStore';
 import { handleLogOut } from '../auth/logout';
 import { MarkItLogo } from './MarkItLogo';
 
-const BETA_PASSWORD = 'TulsaTime'; // TODO: Move to .env and github secrets
+const BETA_INVITE_CODE =
+  (import.meta.env.PUBLIC_BETA_INVITE_CODE as string | undefined) || '';
 
 interface LoginData {
   email: string;
@@ -49,7 +50,13 @@ const Login: React.FC<LoginProps> = ({ message }) => {
   };
 
   const validateBetaPassword = () => {
-    if (betaPassword === BETA_PASSWORD) {
+    if (!BETA_INVITE_CODE) {
+      setBetaError(
+        'Beta invite sign-up is currently disabled. Please use Interactive Demo mode or contact support.',
+      );
+      return;
+    }
+    if (betaPassword === BETA_INVITE_CODE) {
       setBetaError(null);
       setShowModal(false);
       signUp();

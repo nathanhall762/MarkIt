@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { Facility, ResellerPartner } from '../../types/facility';
 import {
   BILLING_MODEL_BADGES,
@@ -48,14 +48,46 @@ export const AccountingLedger: React.FC<AccountingLedgerProps> = ({
   const [ledgerFilter, setLedgerFilter] = useState<'ALL' | 'INCOME' | 'PAYOUT'>('ALL');
   const [toast, setToast] = useState<string | null>(null);
 
-  const [expenses, setExpenses] = useState<OperatingExpense[]>([
+  const ACCT_KEY = 'markit-admin-accounting-v1';
+  const defaultExpenses: OperatingExpense[] = [
     { id: 'exp-infra', code: '6010', name: 'Cloud Hosting & Database Infra', monthlyAmount: 450 },
     { id: 'exp-support', code: '6020', name: 'Support & Facility Onboarding', monthlyAmount: 800 },
     { id: 'exp-bond', code: '6030', name: 'Fidelity Bond, Legal & Compliance', monthlyAmount: 350 },
-  ]);
+  ];
+  const [expenses, setExpenses] = useState<OperatingExpense[]>(() => {
+    try {
+      const raw = localStorage.getItem(ACCT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { expenses?: OperatingExpense[] };
+        if (Array.isArray(parsed.expenses)) return parsed.expenses;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return defaultExpenses;
+  });
   const [newExpName, setNewExpName] = useState('');
   const [newExpAmt, setNewExpAmt] = useState('');
-  const [deferredRevenue, setDeferredRevenue] = useState<number>(1250);
+  const [deferredRevenue, setDeferredRevenue] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem(ACCT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { deferredRevenue?: number };
+        if (typeof parsed.deferredRevenue === 'number') return parsed.deferredRevenue;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 1250;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACCT_KEY, JSON.stringify({ expenses, deferredRevenue }));
+    } catch {
+      // ignore storage errors
+    }
+  }, [expenses, deferredRevenue]);
 
   const mult = PERIOD_MULT[period];
 

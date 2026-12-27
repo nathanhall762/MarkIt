@@ -45,6 +45,9 @@ export const ResellerPortal: React.FC = () => {
   const [portfolioSearch, setPortfolioSearch] = useState('');
   const [portfolioFilter, setPortfolioFilter] = useState<'ALL' | 'LIVE' | 'PENDING' | BillingModelId>('ALL');
   const [editingSiteId, setEditingSiteId] = useState<string | null>(null);
+  const [contractEditOpen, setContractEditOpen] = useState(false);
+  const [draftContractModel, setDraftContractModel] = useState<BillingModelId>('MODEL_B_WHOLESALE_VAR_MARKUP');
+  const [draftContractRetail, setDraftContractRetail] = useState<number>(199);
   const [statementPeriod, setStatementPeriod] = useState<'monthly' | 'quarterly' | 'annual'>('monthly');
   const stmtMult = statementPeriod === 'annual' ? 12 : statementPeriod === 'quarterly' ? 3 : 1;
 
@@ -91,11 +94,6 @@ export const ResellerPortal: React.FC = () => {
     'MODEL_C_DIRECT_BILL_VAR_REVSHARE',
     'MODEL_D_HYBRID_WAIVED',
   ];
-
-  // Custom retail inputs per facility (local buffer before Apply)
-  const [customPriceDrafts, setCustomPriceDrafts] = useState<
-    Record<string, string>
-  >({});
 
   // Custom default retail baseline input
   const [defaultRetailInput, setDefaultRetailInput] = useState<string>(
@@ -412,6 +410,36 @@ export const ResellerPortal: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Simple Buy Rates Card (ISO / VAR Reference) */}
+        <div className="p-3 rounded-xl bg-surface-subtle border border-border flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-brand-primary">
+            Your Buy Rates ({activeVar.name})
+          </span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+            <span>
+              <strong className="text-primary">Processing:</strong>{' '}
+              Keep <strong className="text-success">{activeVar.processingRevSharePct}%</strong>{' '}
+              <span className="text-secondary">
+                ({((135 * activeVar.processingRevSharePct) / 100).toFixed(1)} / 135 bps)
+              </span>
+            </span>
+            <span>
+              <strong className="text-primary">Model B SaaS Floor:</strong>{' '}
+              <strong className="text-primary">${activeVar.wholesaleFloor}/mo</strong>{' '}
+              <span className="text-secondary">(keep 100% markup)</span>
+            </span>
+            <span>
+              <strong className="text-primary">Models C/D Split:</strong>{' '}
+              <strong className="text-primary">40%</strong>{' '}
+              <span className="text-secondary">($79.60/mo when billed)</span>
+            </span>
+            <span>
+              <strong className="text-primary">Rep Split:</strong>{' '}
+              <strong className="text-primary">{repSplitPct}%</strong>
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Main Partner Tabs */}
@@ -562,7 +590,10 @@ export const ResellerPortal: React.FC = () => {
                       return (
                         <tr
                           key={`sum-${f.id}`}
-                          onClick={() => setEditingSiteId(f.id)}
+                          onClick={() => {
+                            setEditingSiteId(f.id);
+                            setContractEditOpen(false);
+                          }}
                           className={`cursor-pointer ${
                             isSelected ? 'bg-surface-brand' : 'hover:bg-surface-subtle'
                           }`}
@@ -633,9 +664,6 @@ export const ResellerPortal: React.FC = () => {
               const badge = f.billingModel
                 ? BILLING_MODEL_BADGES[f.billingModel]
                 : BILLING_MODEL_BADGES.MODEL_B_WHOLESALE_VAR_MARKUP;
-              const draftPriceVal =
-                customPriceDrafts[f.id] ??
-                String(f.customRetailPrice ?? activeVar.retailPrice);
               return (
                 <div
                   key={f.id}
@@ -683,124 +711,174 @@ export const ResellerPortal: React.FC = () => {
                     </div>
                   </div>
 
-                  {f.billingModel === 'MODEL_B_WHOLESALE_VAR_MARKUP' && (
-                    <div className="p-3 rounded-xl bg-surface border border-border flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div>
-                        <span className="font-bold text-primary">
-                          Per-Facility Model B Retail Pricing:
-                        </span>{' '}
-                        <span className="text-secondary">
-                          Currently{' '}
-                          <strong className="text-primary">
-                            ${ec.effectiveRetailPrice}/mo
-                          </strong>{' '}
-                          (
-                          {f.customRetailPrice
-                            ? 'Custom Site Override'
-                            : `Partner Default $${activeVar.retailPrice}`}
-                          )
-                        </span>
+                  {/* Locked Contract Summary vs. Staged 2-Step Change Editor */}
+                  {!contractEditOpen ? (
+                    <div className="p-3 rounded-xl bg-surface border border-border flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="space-y-0.5">
+                        <div className="font-bold text-primary">
+                          🔒 Active Contract: {badge.shortLabel}
+                          {f.billingModel === 'MODEL_B_WHOLESALE_VAR_MARKUP' && (
+                            <span className="ml-2 text-secondary font-semibold">
+                              (Buy Rate ${activeVar.wholesaleFloor}/mo → Retail ${ec.effectiveRetailPrice}/mo)
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-secondary">
+                          Plan changes are locked against accidental clicks. Use Change Contract to preview margin impact before saving.
+                        </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <input
-                          type="number"
-                          min={activeVar.wholesaleFloor}
-                          value={draftPriceVal}
-                          onChange={(e) =>
-                            setCustomPriceDrafts((prev) => ({
-                              ...prev,
-                              [f.id]: e.target.value,
-                            }))
-                          }
-                          className="w-20 px-2.5 py-1 rounded-lg border border-border bg-surface-subtle text-xs font-bold text-primary"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const parsed = Math.max(
-                              activeVar.wholesaleFloor,
-                              Number(draftPriceVal) || activeVar.retailPrice,
-                            );
-                            saveFacilityContract(f.id, {
-                              customRetailPrice: parsed,
-                            });
-                            setToast(
-                              `Updated ${f.city} retail SaaS price to $${parsed}/mo ($${parsed - activeVar.wholesaleFloor}/mo partner margin).`,
-                            );
-                          }}
-                          className="px-3 py-1 rounded-lg bg-action-primary hover:bg-action-primary-hover text-on-action-primary font-semibold cursor-pointer"
-                        >
-                          Apply Custom Price
-                        </button>
-                        {f.customRetailPrice != null && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftContractModel(
+                            f.billingModel || 'MODEL_B_WHOLESALE_VAR_MARKUP',
+                          );
+                          setDraftContractRetail(
+                            f.customRetailPrice ?? activeVar.retailPrice,
+                          );
+                          setContractEditOpen(true);
+                        }}
+                        className="px-3.5 py-1.5 rounded-xl bg-surface-subtle hover:bg-surface-brand border border-border font-bold text-primary cursor-pointer shrink-0"
+                      >
+                        ✏️ Change Contract / Pricing
+                      </button>
+                    </div>
+                  ) : (() => {
+                    const nextEcon = evaluateFacilityEconomics(
+                      {
+                        ...f,
+                        billingModel: draftContractModel,
+                        customRetailPrice:
+                          draftContractModel === 'MODEL_B_WHOLESALE_VAR_MARKUP'
+                            ? Math.max(activeVar.wholesaleFloor, draftContractRetail)
+                            : null,
+                      },
+                      resellers,
+                    );
+                    const delta = +(nextEcon.resellerTotal - ec.resellerTotal).toFixed(2);
+                    return (
+                      <div className="p-3.5 rounded-xl bg-surface border-2 border-warning space-y-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-warning">
+                            Stage Contract Change — Review Before Confirming
+                          </span>
                           <button
                             type="button"
-                            onClick={() => {
-                              saveFacilityContract(f.id, {
-                                customRetailPrice: null,
-                              });
-                              setCustomPriceDrafts((prev) => {
-                                const next = { ...prev };
-                                delete next[f.id];
-                                return next;
-                              });
-                              setToast(
-                                `Reset ${f.city} back to partner default ($${activeVar.retailPrice}/mo).`,
-                              );
-                            }}
-                            className="px-2.5 py-1 rounded-lg bg-surface-subtle border border-border font-semibold text-secondary hover:text-primary cursor-pointer"
+                            onClick={() => setContractEditOpen(false)}
+                            className="text-secondary hover:text-primary font-bold cursor-pointer"
                           >
-                            Use Default
+                            Cancel ✕
                           </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                        </div>
 
-                  {/* Contract-Guarded Plan Selector */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                    {BILLING_MODELS.map((bm) => {
-                      const allowed = authorizedModels.includes(bm.id);
-                      const active = f.billingModel === bm.id;
-                      return (
-                        <button
-                          key={bm.id}
-                          type="button"
-                          disabled={!allowed}
-                          onClick={() => {
-                            saveFacilityContract(f.id, {
-                              billingModel: bm.id,
-                            });
-                            setToast(
-                              `Updated ${f.city} plan to ${BILLING_MODEL_BADGES[bm.id].shortLabel}.`,
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                          {BILLING_MODELS.map((bm) => {
+                            const allowed = authorizedModels.includes(bm.id);
+                            const picked = draftContractModel === bm.id;
+                            return (
+                              <button
+                                key={bm.id}
+                                type="button"
+                                disabled={!allowed}
+                                onClick={() => setDraftContractModel(bm.id)}
+                                className={`p-2.5 rounded-xl text-left text-xs font-semibold border transition ${
+                                  picked
+                                    ? 'border-action-primary bg-surface-brand text-primary cursor-pointer'
+                                    : allowed
+                                      ? 'border-border bg-surface-subtle text-secondary hover:text-primary cursor-pointer'
+                                      : 'border-border bg-surface-subtle text-text-disabled opacity-60 cursor-not-allowed'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span>
+                                    {picked ? '● ' : '○ '}
+                                    {BILLING_MODEL_BADGES[bm.id].code}
+                                  </span>
+                                  {!allowed && (
+                                    <span className="text-[10px] font-bold text-warning">
+                                      HQ Only
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] font-normal mt-0.5 truncate">
+                                  {BILLING_MODEL_BADGES[bm.id].summary}
+                                </div>
+                              </button>
                             );
-                          }}
-                          className={`p-2.5 rounded-xl text-left text-xs font-semibold border transition ${
-                            active
-                              ? 'border-action-primary bg-surface-brand text-primary cursor-pointer'
-                              : allowed
-                                ? 'border-border bg-surface text-secondary hover:text-primary cursor-pointer'
-                                : 'border-border bg-surface-subtle text-text-disabled opacity-65 cursor-not-allowed'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1">
-                            <span>
-                              {active ? '● ' : '○ '}
-                              {BILLING_MODEL_BADGES[bm.id].code}
+                          })}
+                        </div>
+
+                        {draftContractModel === 'MODEL_B_WHOLESALE_VAR_MARKUP' && (
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <span className="font-bold text-primary">
+                              Retail SaaS Price (Buy Rate ${activeVar.wholesaleFloor}/mo):
                             </span>
-                            {!allowed && (
-                              <span className="text-[10px] font-bold text-warning">
-                                HQ Approval
-                              </span>
-                            )}
+                            <input
+                              type="number"
+                              min={activeVar.wholesaleFloor}
+                              value={draftContractRetail}
+                              onChange={(e) =>
+                                setDraftContractRetail(
+                                  Math.max(
+                                    activeVar.wholesaleFloor,
+                                    Number(e.target.value) || activeVar.wholesaleFloor,
+                                  ),
+                                )
+                              }
+                              className="w-24 px-2.5 py-1 rounded-lg border border-border bg-surface-subtle font-bold text-primary"
+                            />
+                            <span className="text-secondary">
+                              (Margin: +${Math.max(0, draftContractRetail - activeVar.wholesaleFloor)}/mo)
+                            </span>
                           </div>
-                          <div className="text-[11px] font-normal mt-0.5 truncate">
-                            {BILLING_MODEL_BADGES[bm.id].summary}
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
+                          <div>
+                            <span className="text-secondary">Partner Payout Impact: </span>
+                            <strong className="text-primary">
+                              ${ec.resellerTotal.toFixed(2)} → ${nextEcon.resellerTotal.toFixed(2)}/mo
+                            </strong>{' '}
+                            <span
+                              className={`font-bold ${
+                                delta >= 0 ? 'text-success' : 'text-danger'
+                              }`}
+                            >
+                              ({delta >= 0 ? '+' : ''}${delta.toFixed(2)}/mo)
+                            </span>
                           </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setContractEditOpen(false)}
+                              className="px-3 py-1.5 rounded-lg bg-surface-subtle border border-border font-semibold text-primary cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                saveFacilityContract(f.id, {
+                                  billingModel: draftContractModel,
+                                  customRetailPrice:
+                                    draftContractModel === 'MODEL_B_WHOLESALE_VAR_MARKUP'
+                                      ? Math.max(activeVar.wholesaleFloor, draftContractRetail)
+                                      : null,
+                                });
+                                setContractEditOpen(false);
+                                setToast(
+                                  `✓ Confirmed contract update for ${f.name} → ${BILLING_MODEL_BADGES[draftContractModel].shortLabel}.`,
+                                );
+                              }}
+                              className="px-3.5 py-1.5 rounded-lg bg-action-primary hover:bg-action-primary-hover text-on-action-primary font-bold cursor-pointer"
+                            >
+                              Confirm Contract Change
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })()}

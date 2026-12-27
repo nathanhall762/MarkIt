@@ -27,10 +27,33 @@ export const UnitInspector: React.FC<UnitInspectorProps> = ({
   const [confirmPayOpen, setConfirmPayOpen] = useState(false);
   const [waiveLateFee, setWaiveLateFee] = useState(false);
   const [confirmVacateOpen, setConfirmVacateOpen] = useState(false);
+  const NOTES_KEY = 'markit-unit-timeline-notes-v1';
   const [noteDraft, setNoteDraft] = useState('');
   const [unitNotes, setUnitNotes] = useState<
     Record<string, Array<{ id: string; time: string; text: string }>>
-  >({});
+  >(() => {
+    try {
+      const raw = localStorage.getItem(NOTES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<
+          string,
+          Array<{ id: string; time: string; text: string }>
+        >;
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return {};
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(NOTES_KEY, JSON.stringify(unitNotes));
+    } catch {
+      // ignore storage errors
+    }
+  }, [unitNotes]);
 
   useEffect(() => {
     setConfirmPayOpen(false);

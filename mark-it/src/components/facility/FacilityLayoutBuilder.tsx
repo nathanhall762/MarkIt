@@ -60,9 +60,10 @@ export const FacilityLayoutBuilder: React.FC<FacilityLayoutBuilderProps> = ({
   onInspectCrmUnit,
   onImportUnits,
 }) => {
-  const [items, setItems] = useState<MapItem[]>(() => {
+  const siteStorageKey = `${STORAGE_KEY}:${facilityId}`;
+  const loadSiteItems = useCallback((key: string): MapItem[] => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw) as MapItem[];
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -71,7 +72,9 @@ export const FacilityLayoutBuilder: React.FC<FacilityLayoutBuilderProps> = ({
       // ignore storage errors
     }
     return createStarterMap();
-  });
+  }, []);
+
+  const [items, setItems] = useState<MapItem[]>(() => loadSiteItems(siteStorageKey));
 
   const [past, setPast] = useState<MapItem[][]>([]);
   const [future, setFuture] = useState<MapItem[][]>([]);
@@ -166,12 +169,19 @@ export const FacilityLayoutBuilder: React.FC<FacilityLayoutBuilderProps> = ({
   }, []);
 
   useEffect(() => {
+    setItems(loadSiteItems(siteStorageKey));
+    setPast([]);
+    setFuture([]);
+    setSelectedIds([]);
+  }, [siteStorageKey, loadSiteItems]);
+
+  useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(siteStorageKey, JSON.stringify(items));
     } catch {
       // ignore storage errors
     }
-  }, [items]);
+  }, [siteStorageKey, items]);
 
   // Derived collections
   const mapUnits = useMemo(
