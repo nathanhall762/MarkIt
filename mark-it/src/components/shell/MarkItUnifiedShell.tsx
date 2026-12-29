@@ -1,12 +1,13 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import Header from '../Header';
-import Footer from '../Footer';
-import MyApp from '../MyApp';
+import Header from './Header';
+import Footer from './Footer';
+import MyApp from '../app/MyApp';
 import { AppDesktopCompanion } from '../app/AppDesktopCompanion';
 import { TenantPayPass } from '../pay/TenantPayPass';
-import { ShopMarketplace } from '../ShopMarketplace';
+import { ShopMarketplace } from '../shop/ShopMarketplace';
 import { PortalHeaderBar } from '../portal/PortalHeaderBar';
 import { MarkItBotDrawer } from '../bot/MarkItBotDrawer';
+import { SITE_FOOTER_PROPS } from './siteFooterConfig';
 
 const FacilityPortal = React.lazy(() =>
   import('../facility/FacilityPortal').then((m) => ({
@@ -49,17 +50,6 @@ const ROUTE_TITLES: Record<PlatformRoute, string> = {
   '/admin': 'MarkIt Admin (HQ) — MarkIt Storage',
   '/reseller': 'Reseller / VAR Partner Portal — MarkIt Storage',
 };
-
-const FOOTER_NAVS = [
-  { link: '/shop', name: 'Marketplace' },
-  { link: '/pay', name: 'Unit Pass' },
-  { link: '/facility', name: 'Facility CRM' },
-];
-
-const FOOTER_SOCIALS = [
-  { link: 'https://www.instagram.com/', type: 'instagram' },
-  { link: 'https://www.facebook.com/', type: 'facebook' },
-];
 
 function normalizePlatformRoute(pathname: string): PlatformRoute | null {
   const trimmed =
@@ -182,33 +172,13 @@ export const MarkItUnifiedShell: React.FC<{ initialRoute: PlatformRoute }> = ({
           <div className="hidden md:block min-w-0" />
         </div>
       ) : routePath === '/pay' ? (
-        <>
-          <main className="min-h-screen bg-page text-primary pt-10">
-            <TenantPayPass key={routeKey} />
-          </main>
-          <Footer
-            cta="Start Marking!"
-            address="Tulsa, OK • Austin, TX • Dallas, TX • Denver, CO"
-            copyright="MarkItStorage 2026"
-            navs={FOOTER_NAVS}
-            phone="(918) 555-0190 • support@markitstorage.com"
-            socials={FOOTER_SOCIALS}
-          />
-        </>
+        <main className="min-h-screen bg-page text-primary pt-10">
+          <TenantPayPass key={routeKey} />
+        </main>
       ) : routePath === '/shop' ? (
-        <>
-          <main className="min-h-screen bg-page text-primary pt-10">
-            <ShopMarketplace key={routeKey} />
-          </main>
-          <Footer
-            cta="Start Marking!"
-            address="Tulsa, OK • Austin, TX • Dallas, TX • Denver, CO"
-            copyright="MarkItStorage 2026"
-            navs={FOOTER_NAVS}
-            phone="(918) 555-0190 • support@markitstorage.com"
-            socials={FOOTER_SOCIALS}
-          />
-        </>
+        <main className="min-h-screen bg-page text-primary pt-10">
+          <ShopMarketplace key={routeKey} />
+        </main>
       ) : (
         <div className="min-h-screen bg-page text-primary">
           <div className="max-w-7xl mx-auto px-4 md:px-6 pt-20 pb-10 space-y-6">
@@ -238,6 +208,10 @@ export const MarkItUnifiedShell: React.FC<{ initialRoute: PlatformRoute }> = ({
             </Suspense>
           </div>
         </div>
+      )}
+
+      {(routePath === '/pay' || routePath === '/shop') && (
+        <Footer {...SITE_FOOTER_PROPS} />
       )}
 
       <MarkItBotDrawer currentRoute={routePath} onNavigate={navigateTo} />

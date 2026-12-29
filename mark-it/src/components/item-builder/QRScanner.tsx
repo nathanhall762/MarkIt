@@ -5,7 +5,7 @@ import "./QrStyles.css";
 
 // Qr Scanner
 import QrScanner from "qr-scanner";
-import useItemBuilderStore from "../StateStore";
+import useItemBuilderStore from "../../StateStore";
 
 const QrReader = () => {
   // QR States

@@ -1,6 +1,6 @@
-import type {Item} from '../types/item.ts';
+import type {Item} from '../../types/item.ts';
 import DeleteButton from './DeleteButton';
-import useItemBuilderStore, {useAuthStore} from '../StateStore';
+import useItemBuilderStore, {useAuthStore} from '../../StateStore';
 
 const ItemCard: React.FC<Item> = ({
   actionType,

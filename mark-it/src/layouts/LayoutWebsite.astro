@@ -1,7 +1,8 @@
 ---
 import "../index.css";
-import Header from "../components/Header";
-import Footer from "../components/Footer";
+import Header from "../components/shell/Header";
+import Footer from "../components/shell/Footer";
+import { SITE_FOOTER_PROPS } from "../components/shell/siteFooterConfig";
 
 interface Props {
   title: string;
@@ -11,18 +12,6 @@ interface Props {
 const { title, metaDescription } = Astro.props;
 
 const websiteName = "MarkItStorage";
-const phone = "(918) 555-0190 • support@markitstorage.com";
-const address = "Tulsa, OK • Austin, TX • Dallas, TX • Denver, CO";
-const navs = [
-  { link: "/shop", name: "Marketplace" },
-  { link: "/pay", name: "Unit Pass" },
-  { link: "/facility", name: "Facility CRM" },
-];
-const socials = [
-  { link: "https://www.instagram.com/", type: "instagram" },
-  { link: "https://www.facebook.com/", type: "facebook" },
-];
-const cta = "Start Marking!";
 ---
 
 <!doctype html>
@@ -49,20 +38,13 @@ const cta = "Start Marking!";
   <body class="bg-page text-primary antialiased min-h-screen">
     <Header
       title={websiteName}
-      navs={navs.filter((nav) => nav.link !== "/")}
-      cta={cta}
       client:load
     />
     <main>
       <slot />
     </main>
     <Footer
-      cta={cta}
-      address={address}
-      copyright={`${websiteName} 2026`}
-      navs={navs}
-      phone={phone}
-      socials={socials}
+      {...SITE_FOOTER_PROPS}
       client:idle
     />
   </body>

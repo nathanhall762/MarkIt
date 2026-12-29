@@ -1,6 +1,6 @@
 import './PriceSlider.css';
-import useItemBuilderStore from '../StateStore';
-import { generateAiItemInsights } from '../lib/aiValuationEngine';
+import useItemBuilderStore from '../../StateStore';
+import { generateAiItemInsights } from '../../lib/aiValuationEngine';
 
 interface PriceSliderProps {
   min: number;

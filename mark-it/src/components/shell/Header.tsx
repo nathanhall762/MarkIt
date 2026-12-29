@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
-import { handleLogOut } from '../auth/logout';
-import { firebaseApp } from '../firebase';
-import { useAuthStore } from '../StateStore';
-import { useVaultStore, type LayoutVariant } from '../lib/vaultStore';
-import { MarkItLogo } from './MarkItLogo';
+import { handleLogOut } from '../../auth/logout';
+import { firebaseApp } from '../../firebase';
+import { useAuthStore } from '../../StateStore';
+import { useVaultStore, type LayoutVariant } from '../../lib/vaultStore';
+import { MarkItLogo } from '../shared/MarkItLogo';
 
 const subtleBtnClasses =
   'rounded-xl border border-border bg-surface-subtle px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-surface cursor-pointer whitespace-nowrap';
 
 interface HeaderProps {
   title: string;
-  navs?: { link: string; name: string }[];
-  cta?: string;
   currentPathOverride?: string;
   onNavigate?: (href: string) => void;
 }

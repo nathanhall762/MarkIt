@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import ItemPage from './ItemPage.tsx';
+import ItemPage from '../items/ItemPage.tsx';
 import { Icon } from '@iconify/react';
-import useItemBuilderStore, { useAuthStore } from '../StateStore.tsx';
+import useItemBuilderStore, { useAuthStore } from '../../StateStore.tsx';
 import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../firebase.ts';
-import type { Item } from '../types/item.ts';
-import { buildDemoVaultItems } from '../lib/demoVaultItems.ts';
-import { useVaultStore } from '../lib/vaultStore.ts';
+import { db } from '../../firebase.ts';
+import type { Item } from '../../types/item.ts';
+import { buildDemoVaultItems } from '../../lib/demoVaultItems.ts';
+import { useVaultStore } from '../../lib/vaultStore.ts';
 
 interface ItemPageContainerProps {
   cureUnitId?: string;

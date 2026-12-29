@@ -1,9 +1,9 @@
 import React, { useRef } from 'react';
 import { getAuth } from 'firebase/auth';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
-import useItemBuilderStore, { useAuthStore } from '../StateStore';
-import { firebaseApp, storage } from '../firebase';
-import { buildDemoVaultItems } from '../lib/demoVaultItems';
+import useItemBuilderStore, { useAuthStore } from '../../StateStore';
+import { firebaseApp, storage } from '../../firebase';
+import { buildDemoVaultItems } from '../../lib/demoVaultItems';
 
 const CameraInput: React.FC = () => {
   const photo1 = useItemBuilderStore((state) => state.photo1);

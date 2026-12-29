@@ -1,8 +1,8 @@
 import { Icon } from '@iconify/react';
-import useItemBuilderStore, { useAuthStore } from '../StateStore';
-import useItemBuilderSubmit from '../ItemBuilderSubmit';
-import { getNextItemBuilderStep } from '../ItemBuilderSteps';
-import { canAdvanceItemBuilder } from '../ItemBuilderValidation';
+import useItemBuilderStore, { useAuthStore } from '../../StateStore';
+import useItemBuilderSubmit from '../../ItemBuilderSubmit';
+import { getNextItemBuilderStep } from '../../ItemBuilderSteps';
+import { canAdvanceItemBuilder } from '../../ItemBuilderValidation';
 
 export default function RNavButton(): React.ReactElement | null {
   const currentStep = useItemBuilderStore((state) => state.currentStep);

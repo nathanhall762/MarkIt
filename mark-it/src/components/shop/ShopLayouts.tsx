@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { ConciergeLockerTicket, Facility } from '../../types/facility';
 import type { Item } from '../../types/item';
 import type { LayoutVariant } from '../../lib/vaultStore';
-import type { EnrichedListing } from '../ShopMarketplace';
+import type { EnrichedListing } from './ShopMarketplace';
 
 const SHOP_LAYOUT_OPTIONS: Array<{
   id: LayoutVariant;

@@ -1,7 +1,7 @@
 import React from 'react';
-import type { Item } from '../types/item';
+import type { Item } from '../../types/item';
 import DeleteButton from './DeleteButton';
-import useItemBuilderStore, { useAuthStore } from '../StateStore';
+import useItemBuilderStore, { useAuthStore } from '../../StateStore';
 
 const ListItem: React.FC<Item> = ({
   actionType,

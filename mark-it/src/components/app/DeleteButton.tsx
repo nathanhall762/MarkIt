@@ -1,9 +1,9 @@
 import React from 'react';
-import { db } from '../firebase';
+import { db } from '../../firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { Icon } from '@iconify/react';
-import useItemBuilderStore, { useAuthStore } from '../StateStore';
-import { useVaultStore } from '../lib/vaultStore';
+import useItemBuilderStore, { useAuthStore } from '../../StateStore';
+import { useVaultStore } from '../../lib/vaultStore';
 
 interface DeleteButtonProps {
   itemId: string;

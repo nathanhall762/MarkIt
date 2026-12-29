@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../firebase';
-import useItemBuilderStore, { useAuthStore } from '../StateStore';
+import { db } from '../../firebase';
+import useItemBuilderStore, { useAuthStore } from '../../StateStore';
 import QRScanner from './QRScanner';
 
 const QRScannerViewport = () => {

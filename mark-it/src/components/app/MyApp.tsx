@@ -1,14 +1,14 @@
-import Nav from './Nav';
-import { useItemBuilderStepComponents } from '../ItemBuilderConfiguration';
+import Nav from '../item-builder/Nav';
+import { useItemBuilderStepComponents } from '../../ItemBuilderConfiguration';
 import React, { useEffect, useRef, useState } from 'react';
-import useItemBuilderStore, { useAuthStore } from '../StateStore';
-import { itemBuilderOrder } from '../ItemBuilderSteps';
+import useItemBuilderStore, { useAuthStore } from '../../StateStore';
+import { itemBuilderOrder } from '../../ItemBuilderSteps';
 import ItemPageContainer from './ItemPageContainer';
 import { doc, getDoc } from 'firebase/firestore';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
-import { db, firebaseApp } from '../firebase';
-import { useVaultStore } from '../lib/vaultStore';
-import { usePlatformStore } from '../lib/platformStore';
+import { db, firebaseApp } from '../../firebase';
+import { useVaultStore } from '../../lib/vaultStore';
+import { usePlatformStore } from '../../lib/platformStore';
 
 const STEP_LABELS: Record<string, string> = {
   'scan-qr': 'Scan QR Label',

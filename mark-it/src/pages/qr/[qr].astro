@@ -4,11 +4,10 @@ import { db } from '../../firebase';
 import { collection, getDocs } from 'firebase/firestore';
 import { doc, getDoc } from 'firebase/firestore';
 import type { DocumentData } from 'firebase/firestore';
-import LayoutWebsite from '../../layouts/LayoutWebsite.astro';
-import ItemImageCarousel from '../../components/ItemImageCarousel';
-import ItemPage from '../../components/ItemPage';
+import ItemImageCarousel from '../../components/items/ItemImageCarousel';
+import ItemPage from '../../components/items/ItemPage';
 import Layout from '../../layouts/Layout.astro';
-import ItemVerificationPage from '../../components/ItemVerificationPage';
+import ItemVerificationPage from '../../components/items/ItemVerificationPage';
 
 const { qr: id = '' } = Astro.params;
 

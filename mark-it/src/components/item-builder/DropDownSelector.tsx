@@ -3,12 +3,12 @@ import { Icon } from '@iconify/react';
 import useItemBuilderStore, {
   getUserCollections,
   useAuthStore,
-} from '../StateStore';
-import type { Collection } from '../StateStore';
+} from '../../StateStore';
+import type { Collection } from '../../StateStore';
 import { addDoc, collection, doc, updateDoc } from 'firebase/firestore';
-import { db } from '../firebase';
-import { usePlatformStore } from '../lib/platformStore';
-import { useVaultStore } from '../lib/vaultStore';
+import { db } from '../../firebase';
+import { usePlatformStore } from '../../lib/platformStore';
+import { useVaultStore } from '../../lib/vaultStore';
 
 const DropdownSelector = () => {
   const user = useAuthStore((state) => state.user);

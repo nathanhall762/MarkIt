@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
-import type { Item } from '../types/item.ts';
+import type { Item } from '../../types/item.ts';
 import ItemImageCarousel from './ItemImageCarousel';
-import { EscrowFulfillmentPanel } from './EscrowFulfillmentPanel';
-import { db } from '../firebase';
-import { useVaultStore } from '../lib/vaultStore';
-import { usePlatformStore } from '../lib/platformStore';
-import useItemBuilderStore, { useAuthStore } from '../StateStore';
+import { EscrowFulfillmentPanel } from '../shop/EscrowFulfillmentPanel';
+import { db } from '../../firebase';
+import { useVaultStore } from '../../lib/vaultStore';
+import { usePlatformStore } from '../../lib/platformStore';
+import useItemBuilderStore, { useAuthStore } from '../../StateStore';
 
 interface ItemPageProps extends Item {
   isOwner?: boolean;

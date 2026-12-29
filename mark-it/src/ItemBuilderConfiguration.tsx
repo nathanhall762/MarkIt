@@ -1,18 +1,18 @@
-import DropDownSelector from './components/DropDownSelector';
-import ItemCard from './components/ItemCard';
-import QRScannerViewport from './components/QRScannerViewport';
-import ActionTypeSelector from './components/ActionTypeSelector';
-import InputDrawer from './components/InputDrawer';
-import PriceSlider from './components/PriceSlider';
-import Login from './components/Login';
+import DropDownSelector from './components/item-builder/DropDownSelector';
+import ItemCard from './components/app/ItemCard';
+import QRScannerViewport from './components/item-builder/QRScannerViewport';
+import ActionTypeSelector from './components/item-builder/ActionTypeSelector';
+import InputDrawer from './components/shared/InputDrawer';
+import PriceSlider from './components/item-builder/PriceSlider';
+import Login from './components/auth/Login';
 import type { ItemBuilderStep } from './ItemBuilderSteps';
 import useItemBuilderStore, {
   MAX_ITEM_PRICE,
   useAuthStore,
 } from './StateStore';
-import CardList from './components/CardList';
-import CameraInput from './components/CameraInput';
-import TextInput from './components/TextInput';
+import CardList from './components/app/CardList';
+import CameraInput from './components/item-builder/CameraInput';
+import TextInput from './components/item-builder/TextInput';
 import type { ItemDetails } from './types/item';
 
 type ItemBuilderSteps = Record<ItemBuilderStep, () => JSX.Element[]>;

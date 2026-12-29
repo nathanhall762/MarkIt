@@ -1,12 +1,12 @@
-import { firebaseApp } from '../firebase';
+import { firebaseApp } from '../../firebase';
 import { useEffect, useState } from 'react';
 import { FirebaseError } from 'firebase/app';
-import { useAuthStore } from '../StateStore';
-import type { User } from '../StateStore';
-import useItemBuilderStore from '../StateStore';
-import { useVaultStore } from '../lib/vaultStore';
-import { handleLogOut } from '../auth/logout';
-import { MarkItLogo } from './MarkItLogo';
+import { useAuthStore } from '../../StateStore';
+import type { User } from '../../StateStore';
+import useItemBuilderStore from '../../StateStore';
+import { useVaultStore } from '../../lib/vaultStore';
+import { handleLogOut } from '../../auth/logout';
+import { MarkItLogo } from '../shared/MarkItLogo';
 
 const BETA_PASSWORD = 'TulsaTime'; // TODO: Move to .env and github secrets
 

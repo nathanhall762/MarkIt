@@ -1,10 +1,10 @@
 import React, { useRef } from 'react';
 import { Icon } from '@iconify/react';
-import useItemBuilderStore, { useAuthStore } from '../StateStore';
-import { useVaultStore } from '../lib/vaultStore';
+import useItemBuilderStore, { useAuthStore } from '../../StateStore';
+import { useVaultStore } from '../../lib/vaultStore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { getAuth } from 'firebase/auth';
-import { firebaseApp, storage } from '../firebase';
+import { firebaseApp, storage } from '../../firebase';
 
 export default function CenterNavButton(): React.ReactElement | null {
   const fileInputRef = useRef<HTMLInputElement>(null);

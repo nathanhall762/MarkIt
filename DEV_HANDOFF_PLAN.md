@@ -84,12 +84,11 @@ flowchart LR
 
 | Component / Tool | Location | Purpose & Status |
 | :--- | :--- | :--- |
-| **Unified Navigation Shell** | `components/shell/MarkItUnifiedShell.tsx`, `layouts/UnifiedPlatformLayout.astro`, `components/Header.tsx` | Persistent top bar across all 6 routes, `history.pushState` / `popstate` client routing with global same-origin link interception, pinned `Layout A \| B \| C` switcher, lazy-loaded enterprise portals (`React.lazy` + `Suspense`), dark/light mode toggle. **Verified zero-reload across all 6 routes.** |
+| **Unified Navigation Shell** | `components/shell/MarkItUnifiedShell.tsx`, `layouts/UnifiedPlatformLayout.astro`, `components/shell/Header.tsx` | Persistent top bar across all 6 routes, `history.pushState` / `popstate` client routing with global same-origin link interception, pinned `Layout A \| B \| C` switcher, lazy-loaded enterprise portals (`React.lazy` + `Suspense`), dark/light mode toggle. **Verified zero-reload across all 6 routes.** |
 | **Ask MarkIt Bot** | `components/bot/MarkItBotDrawer.tsx`, `components/bot/MarkItBotEngine.ts` | Floating global drawer persisted across routes; deterministic local intent parser; inline interactive cards (`vault_summary`, `item_cards`, `unit_pay_card`, `locker_status_card`, `rent_offset_card`); triggers real store mutations and SPA navigation. **Prototype working locally at \$0 cost.** |
 | **QR Code Sheet Generator** | `qr-code-generator/generateNewQRCodeSheet.js` | Standalone Node script producing printable PDF QR sticker sheets (`QRCodeSheet.pdf`). Kept separate from `mark-it/`. |
 | **Supporting Routes** | `pages/index.astro`, `pages/qr/[qr].astro`, `pages/colors.astro` | Marketing landing page, public QR tag lookup route, and theme token preview page. |
 | **Firebase / Rules Scaffolding** | `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `storage.rules`, `functions/` | Initial Firebase project config exists; `firestore.rules` has uncommitted edits and needs full multi-tenant security audit & server-side enforcement before production. |
-| **Design Review Overlay** | `components/dev/DesignReviewOverlay.tsx` | Dev-only coordinate/element review helper (used on legacy `PortalLayout.astro`). |
 
 ---
 

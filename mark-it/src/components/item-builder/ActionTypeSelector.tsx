@@ -1,4 +1,4 @@
-import useItemBuilderStore from '../StateStore';
+import useItemBuilderStore from '../../StateStore';
 
 const ACTIONS: {
   id: 'store' | 'rent' | 'sell';

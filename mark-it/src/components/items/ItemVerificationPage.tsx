@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom'; // Assuming you're using react-router for navigation
-import useItemBuilderStore from '../StateStore'; // Import your app state store
+import useItemBuilderStore from '../../StateStore'; // Import your app state store
 import { set } from 'firebase/database';
 
 // Define a type for the item prop

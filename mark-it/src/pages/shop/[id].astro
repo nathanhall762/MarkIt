@@ -3,8 +3,8 @@ import { db } from '../../firebase';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import type { DocumentData } from 'firebase/firestore';
 import LayoutWebsite from '../../layouts/LayoutWebsite.astro';
-import ItemImageCarousel from '../../components/ItemImageCarousel';
-import { EscrowFulfillmentPanel } from '../../components/EscrowFulfillmentPanel';
+import ItemImageCarousel from '../../components/items/ItemImageCarousel';
+import { EscrowFulfillmentPanel } from '../../components/shop/EscrowFulfillmentPanel';
 
 export async function getStaticPaths() {
   try {

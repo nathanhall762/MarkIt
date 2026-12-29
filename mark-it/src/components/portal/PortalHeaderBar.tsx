@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MarkItLogo } from '../MarkItLogo';
 import { usePlatformStore } from '../../lib/platformStore';
 import { useVaultStore } from '../../lib/vaultStore';
 
@@ -23,12 +22,7 @@ export const PortalHeaderBar: React.FC<PortalHeaderBarProps> = ({
   } = usePlatformStore();
 
   const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [isDark, setIsDark] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setIsDark(document.documentElement.classList.contains('dark'));
-  }, []);
 
   useEffect(() => {
     if (!switcherOpen) return;
@@ -40,18 +34,6 @@ export const PortalHeaderBar: React.FC<PortalHeaderBarProps> = ({
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
   }, [switcherOpen]);
-
-  const toggleTheme = () => {
-    const nextDark = !document.documentElement.classList.contains('dark');
-    if (nextDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.theme = 'dark';
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.theme = 'light';
-    }
-    setIsDark(nextDark);
-  };
 
   const activeFacility =
     facilities.find((f) => f.id === selectedFacilityId) || facilities[0];
@@ -121,11 +103,7 @@ export const PortalHeaderBar: React.FC<PortalHeaderBarProps> = ({
   return (
     <header className="bg-surface border border-border rounded-2xl p-4 md:px-5 md:py-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 relative z-40">
       <div className="flex items-center gap-4 min-w-0">
-        <a href="/app" className="flex items-center shrink-0 text-primary">
-          <MarkItLogo className="h-10 w-auto" />
-        </a>
-
-        <div className="border-l border-border pl-4 min-w-0">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-primary truncate">
               {portalTitle}
@@ -195,16 +173,6 @@ export const PortalHeaderBar: React.FC<PortalHeaderBarProps> = ({
             🛡️ HQ SuperAdmin
           </span>
         )}
-
-        <button
-          type="button"
-          onClick={toggleTheme}
-          title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="px-2.5 py-1.5 rounded-xl bg-surface-subtle hover:bg-surface border border-border text-xs font-semibold text-primary transition cursor-pointer"
-        >
-          {isDark ? '☀️ Light' : '🌙 Dark'}
-        </button>
 
         <div className="relative" ref={menuRef}>
           <button

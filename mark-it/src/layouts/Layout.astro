@@ -1,6 +1,6 @@
 ---
 import "../index.css";
-import Header from "../components/Header";
+import Header from "../components/shell/Header";
 import { AppDesktopCompanion } from "../components/app/AppDesktopCompanion";
 
 interface Props {
@@ -11,12 +11,6 @@ interface Props {
 const { title, metaDescription } = Astro.props;
 
 const websiteName = "MarkItStorage";
-const navs = [
-  { link: "/shop", name: "Marketplace" },
-  { link: "/pay", name: "Unit Pass" },
-  { link: "/facility", name: "Facility CRM" },
-];
-const cta = "Start Marking!";
 ---
 
 <!doctype html>
@@ -46,8 +40,6 @@ const cta = "Start Marking!";
   <body class="bg-page text-primary antialiased">
     <Header
       title={websiteName}
-      navs={navs.filter((nav) => nav.link !== "/")}
-      cta={cta}
       client:load
     />
     <div class="bg-page text-primary presentation-layout">

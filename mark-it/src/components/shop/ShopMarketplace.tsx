@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { db } from '../firebase';
-import type { Item } from '../types/item';
-import { buildDemoVaultItems } from '../lib/demoVaultItems';
-import { useVaultStore } from '../lib/vaultStore';
-import { usePlatformStore } from '../lib/platformStore';
+import { db } from '../../firebase';
+import type { Item } from '../../types/item';
+import { buildDemoVaultItems } from '../../lib/demoVaultItems';
+import { useVaultStore } from '../../lib/vaultStore';
+import { usePlatformStore } from '../../lib/platformStore';
 import { EscrowFulfillmentPanel } from './EscrowFulfillmentPanel';
-import { MarkItLogo } from './MarkItLogo';
+import { MarkItLogo } from '../shared/MarkItLogo';
 import {
   ShopLayoutSwitcher,
   LockerHubSplitView,
   BuyVsRentView,
-} from './shop/ShopLayouts';
+} from './ShopLayouts';
 
 export interface ShopListingMeta {
   category: string;

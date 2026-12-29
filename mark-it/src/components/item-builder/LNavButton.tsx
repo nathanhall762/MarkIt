@@ -1,6 +1,6 @@
 import { Icon } from '@iconify/react';
-import useItemBuilderStore from '../StateStore';
-import { getPreviousItemBuilderStep } from '../ItemBuilderSteps';
+import useItemBuilderStore from '../../StateStore';
+import { getPreviousItemBuilderStep } from '../../ItemBuilderSteps';
 
 export default function LNavButton(): React.ReactElement {
   const currentStep = useItemBuilderStore((state) => state.currentStep);

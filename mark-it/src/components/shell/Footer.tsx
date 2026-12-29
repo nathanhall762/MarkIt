@@ -9,17 +9,16 @@ const iconMap = {
   instagram: instagramIcon,
 };
 
-interface Props {
+export interface FooterProps {
   navs: { link: string; name: string }[];
   address?: string;
   email?: string;
   socials: { link: string; type: string }[];
   phone: string;
   copyright: string;
-  cta: string;
 }
 
-const Footer: React.FC<Props> = ({
+const Footer: React.FC<FooterProps> = ({
   address,
   email,
   copyright,

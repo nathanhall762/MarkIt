@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { db } from '../firebase';
+import { db } from '../../firebase';
 import {
   collection,
   doc,
@@ -8,16 +8,16 @@ import {
   setDoc,
   where,
 } from 'firebase/firestore';
-import useItemBuilderStore from '../StateStore';
-import type { Item } from '../types/item.ts';
-import { buildDemoVaultItems } from '../lib/demoVaultItems';
-import { useVaultStore } from '../lib/vaultStore';
+import useItemBuilderStore from '../../StateStore';
+import type { Item } from '../../types/item.ts';
+import { buildDemoVaultItems } from '../../lib/demoVaultItems';
+import { useVaultStore } from '../../lib/vaultStore';
 import {
   VaultLayoutSwitcher,
   SpatialBinsView,
   AssetLedgerView,
   LensStreamView,
-} from './app/VaultLayouts';
+} from './VaultLayouts';
 
 interface CardListProps {
   userId: string;

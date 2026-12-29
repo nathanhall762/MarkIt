@@ -1,4 +1,4 @@
-import useItemBuilderStore from '../StateStore';
+import useItemBuilderStore from '../../StateStore';
 
 const CameraDrawer: React.FC = () => {
   const photo1 = useItemBuilderStore((state) => state.photo1);

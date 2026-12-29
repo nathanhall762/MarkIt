@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import useItemBuilderStore, { MAX_ITEM_PRICE } from '../StateStore';
+import useItemBuilderStore, { MAX_ITEM_PRICE } from '../../StateStore';
 import {
   generateAiItemInsights,
   type AiItemInsights,
-} from '../lib/aiValuationEngine';
+} from '../../lib/aiValuationEngine';
 
 interface TextInputProps {
   field: 'title' | 'description';
