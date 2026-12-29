@@ -47,7 +47,7 @@ export const ResellerPortal: React.FC = () => {
   const [editingSiteId, setEditingSiteId] = useState<string | null>(null);
   const [contractEditOpen, setContractEditOpen] = useState(false);
   const [draftContractModel, setDraftContractModel] = useState<BillingModelId>('MODEL_B_WHOLESALE_VAR_MARKUP');
-  const [draftContractRetail, setDraftContractRetail] = useState<number>(199);
+  const [draftContractRetail, setDraftContractRetail] = useState<string>('199');
   const [statementPeriod, setStatementPeriod] = useState<'monthly' | 'quarterly' | 'annual'>('monthly');
   const stmtMult = statementPeriod === 'annual' ? 12 : statementPeriod === 'quarterly' ? 3 : 1;
 
@@ -734,7 +734,7 @@ export const ResellerPortal: React.FC = () => {
                             f.billingModel || 'MODEL_B_WHOLESALE_VAR_MARKUP',
                           );
                           setDraftContractRetail(
-                            f.customRetailPrice ?? activeVar.retailPrice,
+                            String(f.customRetailPrice ?? activeVar.retailPrice),
                           );
                           setContractEditOpen(true);
                         }}
@@ -744,18 +744,29 @@ export const ResellerPortal: React.FC = () => {
                       </button>
                     </div>
                   ) : (() => {
+                    const isModelB = draftContractModel === 'MODEL_B_WHOLESALE_VAR_MARKUP';
+                    const parsedDraftRetail = Number(draftContractRetail);
+                    const isDraftRetailValid =
+                      !isModelB ||
+                      (draftContractRetail.trim() !== '' &&
+                        Number.isFinite(parsedDraftRetail) &&
+                        parsedDraftRetail >= activeVar.wholesaleFloor);
+                    const previewRetailPrice = isDraftRetailValid
+                      ? Math.round(parsedDraftRetail)
+                      : activeVar.wholesaleFloor;
                     const nextEcon = evaluateFacilityEconomics(
                       {
                         ...f,
                         billingModel: draftContractModel,
-                        customRetailPrice:
-                          draftContractModel === 'MODEL_B_WHOLESALE_VAR_MARKUP'
-                            ? Math.max(activeVar.wholesaleFloor, draftContractRetail)
-                            : null,
+                        customRetailPrice: isModelB ? previewRetailPrice : null,
                       },
                       resellers,
                     );
                     const delta = +(nextEcon.resellerTotal - ec.resellerTotal).toFixed(2);
+                    const isNoChange =
+                      draftContractModel === (f.billingModel || 'MODEL_B_WHOLESALE_VAR_MARKUP') &&
+                      (!isModelB || previewRetailPrice === ec.effectiveRetailPrice);
+                    const canConfirm = isDraftRetailValid && !isNoChange;
                     return (
                       <div className="p-3.5 rounded-xl bg-surface border-2 border-warning space-y-3 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -808,28 +819,51 @@ export const ResellerPortal: React.FC = () => {
                           })}
                         </div>
 
-                        {draftContractModel === 'MODEL_B_WHOLESALE_VAR_MARKUP' && (
-                          <div className="flex flex-wrap items-center gap-2 pt-1">
-                            <span className="font-bold text-primary">
-                              Retail SaaS Price (Buy Rate ${activeVar.wholesaleFloor}/mo):
-                            </span>
-                            <input
-                              type="number"
-                              min={activeVar.wholesaleFloor}
-                              value={draftContractRetail}
-                              onChange={(e) =>
-                                setDraftContractRetail(
-                                  Math.max(
-                                    activeVar.wholesaleFloor,
-                                    Number(e.target.value) || activeVar.wholesaleFloor,
-                                  ),
-                                )
-                              }
-                              className="w-24 px-2.5 py-1 rounded-lg border border-border bg-surface-subtle font-bold text-primary"
-                            />
-                            <span className="text-secondary">
-                              (Margin: +${Math.max(0, draftContractRetail - activeVar.wholesaleFloor)}/mo)
-                            </span>
+                        {isModelB && (
+                          <div className="space-y-1 pt-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <label
+                                htmlFor={`draft-retail-${f.id}`}
+                                className="font-bold text-primary"
+                              >
+                                Retail SaaS Price (Buy Rate ${activeVar.wholesaleFloor}/mo):
+                              </label>
+                              <input
+                                id={`draft-retail-${f.id}`}
+                                type="number"
+                                min={activeVar.wholesaleFloor}
+                                step={1}
+                                value={draftContractRetail}
+                                aria-invalid={!isDraftRetailValid}
+                                aria-describedby={
+                                  !isDraftRetailValid
+                                    ? `draft-retail-error-${f.id}`
+                                    : undefined
+                                }
+                                onChange={(e) => setDraftContractRetail(e.target.value)}
+                                className={`w-24 px-2.5 py-1 rounded-lg border bg-surface-subtle font-bold text-primary ${
+                                  isDraftRetailValid
+                                    ? 'border-border'
+                                    : 'border-danger focus:outline-danger'
+                                }`}
+                              />
+                              <span className="text-secondary">
+                                (Margin: +$
+                                {isDraftRetailValid
+                                  ? Math.max(0, previewRetailPrice - activeVar.wholesaleFloor)
+                                  : 0}
+                                /mo)
+                              </span>
+                            </div>
+                            {!isDraftRetailValid && (
+                              <div
+                                id={`draft-retail-error-${f.id}`}
+                                role="alert"
+                                className="text-[11px] font-semibold text-danger"
+                              >
+                                Enter a retail price of at least ${activeVar.wholesaleFloor}/mo (your wholesale floor) to confirm.
+                              </div>
+                            )}
                           </div>
                         )}
 
@@ -857,22 +891,21 @@ export const ResellerPortal: React.FC = () => {
                             </button>
                             <button
                               type="button"
+                              disabled={!canConfirm}
                               onClick={() => {
+                                if (!canConfirm) return;
                                 saveFacilityContract(f.id, {
                                   billingModel: draftContractModel,
-                                  customRetailPrice:
-                                    draftContractModel === 'MODEL_B_WHOLESALE_VAR_MARKUP'
-                                      ? Math.max(activeVar.wholesaleFloor, draftContractRetail)
-                                      : null,
+                                  customRetailPrice: isModelB ? previewRetailPrice : null,
                                 });
                                 setContractEditOpen(false);
                                 setToast(
                                   `✓ Confirmed contract update for ${f.name} → ${BILLING_MODEL_BADGES[draftContractModel].shortLabel}.`,
                                 );
                               }}
-                              className="px-3.5 py-1.5 rounded-lg bg-action-primary hover:bg-action-primary-hover text-on-action-primary font-bold cursor-pointer"
+                              className="px-3.5 py-1.5 rounded-lg bg-action-primary hover:bg-action-primary-hover text-on-action-primary font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
                             >
-                              Confirm Contract Change
+                              {isNoChange ? 'No Changes to Confirm' : 'Confirm Contract Change'}
                             </button>
                           </div>
                         </div>

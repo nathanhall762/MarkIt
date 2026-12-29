@@ -91,12 +91,13 @@ export const TenantPayPass: React.FC = () => {
             Back to Facility CRM ▸
           </a>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Magic-link unit preview selector" className="flex flex-wrap gap-1.5">
           {QUICK_UNITS.filter((q) => units.some((u) => u.id === q.id)).map(
             (q) => (
               <button
                 key={q.id}
                 type="button"
+                aria-pressed={unit.id === q.id}
                 onClick={() => {
                   setActiveUnitId(q.id);
                   setStatusBanner(null);
@@ -116,7 +117,11 @@ export const TenantPayPass: React.FC = () => {
       </div>
 
       {statusBanner && (
-        <div className="p-3.5 rounded-2xl bg-success-background border border-success text-xs font-semibold text-success space-y-1">
+        <div
+          role="status"
+          aria-live="polite"
+          className="p-3.5 rounded-2xl bg-success-background border border-success text-xs font-semibold text-success space-y-1"
+        >
           <div>{statusBanner}</div>
           <a href="/facility" className="inline-block underline text-primary">
             Verify live update in /facility Rent Roll &amp; Audit Trail →
@@ -232,9 +237,10 @@ export const TenantPayPass: React.FC = () => {
             </span>
           </label>
 
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div role="group" aria-label="Payment method" className="grid grid-cols-2 gap-2 text-xs">
             <button
               type="button"
+              aria-pressed={rail === 'ACH'}
               onClick={() => setRail('ACH')}
               className={`p-2.5 rounded-xl border text-left font-semibold cursor-pointer transition ${
                 rail === 'ACH'
@@ -249,6 +255,7 @@ export const TenantPayPass: React.FC = () => {
             </button>
             <button
               type="button"
+              aria-pressed={rail === 'CARD'}
               onClick={() => setRail('CARD')}
               className={`p-2.5 rounded-xl border text-left font-semibold cursor-pointer transition ${
                 rail === 'CARD'
@@ -280,6 +287,7 @@ export const TenantPayPass: React.FC = () => {
             </button>
             <button
               type="button"
+              aria-pressed={unit.autopayEnabled}
               onClick={() => toggleUnitAutopay(unit.id)}
               className="py-3 px-3.5 rounded-xl bg-surface-subtle hover:bg-surface border border-border text-xs font-semibold text-primary cursor-pointer"
             >
@@ -332,6 +340,7 @@ export const TenantPayPass: React.FC = () => {
             </div>
             <button
               type="button"
+              aria-pressed={vaultProActive}
               onClick={toggleVaultPro}
               className={`px-2.5 py-1 rounded-lg border text-xs font-bold cursor-pointer ${
                 vaultProActive

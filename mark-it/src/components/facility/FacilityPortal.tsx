@@ -85,6 +85,7 @@ export const FacilityPortal: React.FC = () => {
   const [siteMenuOpen, setSiteMenuOpen] = useState(false);
   const [siteSearch, setSiteSearch] = useState('');
   const siteMenuRef = useRef<HTMLDivElement>(null);
+  const siteTriggerRef = useRef<HTMLButtonElement>(null);
 
   // Portfolio search
   const [portfolioSearch, setPortfolioSearch] = useState('');
@@ -166,8 +167,19 @@ export const FacilityPortal: React.FC = () => {
         setSiteMenuOpen(false);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSiteMenuOpen(false);
+        siteTriggerRef.current?.focus();
+      }
+    };
     document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [siteMenuOpen]);
 
   const activeFacility =
@@ -513,7 +525,11 @@ export const FacilityPortal: React.FC = () => {
             {/* Searchable Location Dropdown */}
             <div className="relative" ref={siteMenuRef}>
               <button
+                ref={siteTriggerRef}
                 type="button"
+                aria-haspopup="listbox"
+                aria-expanded={siteMenuOpen}
+                aria-controls="facility-site-menu"
                 onClick={() => setSiteMenuOpen((o) => !o)}
                 className="px-3.5 py-2 rounded-xl bg-surface-subtle hover:bg-surface border border-border text-xs font-semibold text-primary transition cursor-pointer flex items-center gap-2"
               >
@@ -521,15 +537,22 @@ export const FacilityPortal: React.FC = () => {
                 <span className="text-[11px] text-secondary">
                   ({occPct}% occ)
                 </span>
-                <span className="text-[10px] text-secondary">
+                <span className="text-[10px] text-secondary" aria-hidden="true">
                   {siteMenuOpen ? '▲' : '▾'}
                 </span>
               </button>
 
               {siteMenuOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-surface border border-border rounded-2xl shadow-2xl p-3 space-y-2.5 z-50">
+                <div
+                  id="facility-site-menu"
+                  role="listbox"
+                  aria-label="Select facility location"
+                  className="absolute right-0 mt-2 w-80 bg-surface border border-border rounded-2xl shadow-2xl p-3 space-y-2.5 z-50"
+                >
                   <input
                     type="text"
+                    autoFocus
+                    aria-label="Search city, store name, or brand"
                     placeholder="Search city, store name, or brand..."
                     value={siteSearch}
                     onChange={(e) => setSiteSearch(e.target.value)}

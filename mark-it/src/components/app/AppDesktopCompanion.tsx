@@ -51,6 +51,7 @@ export const AppDesktopCompanion: React.FC = () => {
                 key={opt.id}
                 type="button"
                 onClick={() => setAppLayout(opt.id)}
+                aria-pressed={isActive}
                 className={`w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${
                   isActive
                     ? 'bg-surface-selected border-brand-primary shadow-xs'

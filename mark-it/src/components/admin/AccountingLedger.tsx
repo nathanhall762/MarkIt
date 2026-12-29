@@ -32,6 +32,24 @@ const PERIOD_LABEL: Record<PeriodMode, string> = {
   annual: 'Annualized (×12)',
 };
 
+const csvCell = (v: string) => `"${v.replace(/"/g, '""')}"`;
+
+const COA_ACCOUNTS = {
+  cash: { code: '1000', name: 'Operating Cash (Stripe / Treasury)' },
+  ar: { code: '1200', name: 'Accounts Receivable (Open SaaS Invoices)' },
+  varPayable: { code: '2100', name: 'VAR / ISO Residuals Payable' },
+  deferredRev: { code: '2200', name: 'Deferred Revenue (Prepaid Credits)' },
+  procSpread: { code: '4010', name: 'Payment Processing Spread (135 bps)' },
+  saasSub: { code: '4020', name: 'Facility SaaS Subscriptions (B/C/D)' },
+  tenantPro: { code: '4030', name: 'Tenant Vault Pro ($9.99/mo)' },
+  marketplace: { code: '4040', name: '/shop Marketplace Escrow Fees (5%)' },
+  varProc: { code: '5010', name: 'VAR Processing Residuals Paid' },
+  varSaas: { code: '5020', name: 'VAR SaaS Rev-Share & Markup Paid' },
+} as const;
+
+const coaLabel = (acct: { code: string; name: string }) =>
+  `${acct.code} ${acct.name}`;
+
 const fmt = (n: number) =>
   n.toLocaleString(undefined, {
     minimumFractionDigits: 2,
@@ -143,16 +161,16 @@ export const AccountingLedger: React.FC<AccountingLedgerProps> = ({
 
   const accounts = useMemo(
     () => [
-      { code: '1000', name: 'Operating Cash (Stripe / Treasury)', type: 'Asset', balance: Math.max(0, netOperatingIncome) },
-      { code: '1200', name: 'Accounts Receivable (Open SaaS Invoices)', type: 'Asset', balance: incomeSaas },
-      { code: '2100', name: 'VAR / ISO Residuals Payable', type: 'Liability', balance: pendingVarPayable * mult },
-      { code: '2200', name: 'Deferred Revenue (Prepaid Credits)', type: 'Liability', balance: deferredRevenue },
-      { code: '4010', name: 'Payment Processing Spread (135 bps)', type: 'Income', balance: incomeGrossSpread },
-      { code: '4020', name: 'Facility SaaS Subscriptions (B/C/D)', type: 'Income', balance: incomeSaas },
-      { code: '4030', name: 'Tenant Vault Pro ($9.99/mo)', type: 'Income', balance: incomeTenantPro },
-      { code: '4040', name: '/shop Marketplace Escrow Fees (5%)', type: 'Income', balance: incomeMarketplace },
-      { code: '5010', name: 'VAR Processing Residuals Paid', type: 'Cost of Revenue', balance: cogsVarProc },
-      { code: '5020', name: 'VAR SaaS Rev-Share & Markup Paid', type: 'Cost of Revenue', balance: cogsVarSaas },
+      { ...COA_ACCOUNTS.cash, type: 'Asset', balance: Math.max(0, netOperatingIncome) },
+      { ...COA_ACCOUNTS.ar, type: 'Asset', balance: incomeSaas },
+      { ...COA_ACCOUNTS.varPayable, type: 'Liability', balance: pendingVarPayable * mult },
+      { ...COA_ACCOUNTS.deferredRev, type: 'Liability', balance: deferredRevenue },
+      { ...COA_ACCOUNTS.procSpread, type: 'Income', balance: incomeGrossSpread },
+      { ...COA_ACCOUNTS.saasSub, type: 'Income', balance: incomeSaas },
+      { ...COA_ACCOUNTS.tenantPro, type: 'Income', balance: incomeTenantPro },
+      { ...COA_ACCOUNTS.marketplace, type: 'Income', balance: incomeMarketplace },
+      { ...COA_ACCOUNTS.varProc, type: 'Cost of Revenue', balance: cogsVarProc },
+      { ...COA_ACCOUNTS.varSaas, type: 'Cost of Revenue', balance: cogsVarSaas },
       ...expenses.map((e) => ({
         code: e.code,
         name: e.name,
@@ -199,24 +217,26 @@ export const AccountingLedger: React.FC<AccountingLedgerProps> = ({
           ? 'Pending MID'
           : 'Posted';
 
-      rows.push({
-        id: `${f.id}-proc`,
-        date: today,
-        facility: f.name,
-        account: '4010 Processing Spread',
-        memo: `135 bps on $${f.monthlyCardVolume.toLocaleString()} card vol`,
-        kind: 'INCOME',
-        debit: 0,
-        credit: spread,
-        status,
-      });
+      if (spread > 0) {
+        rows.push({
+          id: `${f.id}-proc`,
+          date: today,
+          facility: f.name,
+          account: coaLabel(COA_ACCOUNTS.procSpread),
+          memo: `135 bps on $${f.monthlyCardVolume.toLocaleString()} card vol`,
+          kind: 'INCOME',
+          debit: 0,
+          credit: spread,
+          status,
+        });
+      }
 
       if (ec.facilitySaasFee > 0) {
         rows.push({
           id: `${f.id}-saas`,
           date: today,
           facility: f.name,
-          account: '4020 SaaS Subscriptions',
+          account: coaLabel(COA_ACCOUNTS.saasSub),
           memo: `${badge} monthly CRM fee`,
           kind: 'INCOME',
           debit: 0,
@@ -230,7 +250,7 @@ export const AccountingLedger: React.FC<AccountingLedgerProps> = ({
           id: `${f.id}-pro`,
           date: today,
           facility: f.name,
-          account: '4030 Tenant Vault Pro',
+          account: coaLabel(COA_ACCOUNTS.tenantPro),
           memo: `${f.tenantProCount ?? 0} active tenants × $9.99`,
           kind: 'INCOME',
           debit: 0,
@@ -244,7 +264,7 @@ export const AccountingLedger: React.FC<AccountingLedgerProps> = ({
           id: `${f.id}-mkt`,
           date: today,
           facility: f.name,
-          account: '4040 /shop Escrow Fees',
+          account: coaLabel(COA_ACCOUNTS.marketplace),
           memo: `5% take rate on $${(f.monthlyMarketplaceGmv ?? 0).toLocaleString()} GMV`,
           kind: 'INCOME',
           debit: 0,
@@ -253,15 +273,29 @@ export const AccountingLedger: React.FC<AccountingLedgerProps> = ({
         });
       }
 
-      if (vp && ec.resellerTotal > 0) {
+      if (vp && ec.resellerProcCut > 0) {
         rows.push({
-          id: `${f.id}-var`,
+          id: `${f.id}-var-proc`,
           date: today,
           facility: f.name,
-          account: '5010/5020 VAR Payouts',
-          memo: `Accrued residual + SaaS cut for ${vp.name}`,
+          account: coaLabel(COA_ACCOUNTS.varProc),
+          memo: `${vp.processingRevSharePct}% processing residual for ${vp.name}`,
           kind: 'PAYOUT',
-          debit: ec.resellerTotal,
+          debit: ec.resellerProcCut,
+          credit: 0,
+          status: status === 'Posted' ? 'Accrued' : 'Pending MID',
+        });
+      }
+
+      if (vp && ec.resellerSaasCut > 0) {
+        rows.push({
+          id: `${f.id}-var-saas`,
+          date: today,
+          facility: f.name,
+          account: coaLabel(COA_ACCOUNTS.varSaas),
+          memo: `${badge} SaaS rev-share / markup for ${vp.name}`,
+          kind: 'PAYOUT',
+          debit: ec.resellerSaasCut,
           credit: 0,
           status: status === 'Posted' ? 'Accrued' : 'Pending MID',
         });
@@ -309,7 +343,7 @@ export const AccountingLedger: React.FC<AccountingLedgerProps> = ({
       `Summary,,GROSS PROFIT,${period},${grossProfit.toFixed(2)}`,
       ...expenses.map(
         (e) =>
-          `Operating Expense,${e.code},"${e.name}",${period},${(e.monthlyAmount * mult).toFixed(2)}`,
+          `Operating Expense,${e.code},${csvCell(e.name)},${period},${(e.monthlyAmount * mult).toFixed(2)}`,
       ),
       `Operating Expense,,TOTAL OPERATING EXPENSES,${period},${totalOpEx.toFixed(2)}`,
       `Summary,,NET OPERATING INCOME (NOI),${period},${netOperatingIncome.toFixed(2)}`,
@@ -327,15 +361,47 @@ export const AccountingLedger: React.FC<AccountingLedgerProps> = ({
   const handleExportQuickBooksCsv = () => {
     const today = new Date().toISOString().slice(0, 10);
     const header = 'JournalNo,JournalDate,AccountName,Debits,Credits,Description,Name';
-    const qboRows = journalRows.map(
-      (r, idx) =>
-        `MJ-${idx + 1},${today},"${r.account}",${r.debit > 0 ? r.debit.toFixed(2) : ''},${r.credit > 0 ? r.credit.toFixed(2) : ''},"${r.memo}","${r.facility}"`,
-    );
+    const qboRows: string[] = [];
+    let totalBalanced = 0;
+
+    journalRows.forEach((r, idx) => {
+      const jNo = `MJ-${idx + 1}`;
+      const memo = csvCell(r.memo);
+      const name = csvCell(r.facility);
+      if (r.credit > 0) {
+        const amt = r.credit.toFixed(2);
+        totalBalanced += r.credit;
+        qboRows.push(
+          `${jNo},${today},${csvCell(coaLabel(COA_ACCOUNTS.cash))},${amt},,${memo},${name}`,
+        );
+        qboRows.push(
+          `${jNo},${today},${csvCell(r.account)},,${amt},${memo},${name}`,
+        );
+      } else if (r.debit > 0) {
+        const amt = r.debit.toFixed(2);
+        totalBalanced += r.debit;
+        qboRows.push(
+          `${jNo},${today},${csvCell(r.account)},${amt},,${memo},${name}`,
+        );
+        qboRows.push(
+          `${jNo},${today},${csvCell(coaLabel(COA_ACCOUNTS.varPayable))},,${amt},${memo},${name}`,
+        );
+      }
+    });
+
     if (deferredRevenue > 0) {
+      const amt = deferredRevenue.toFixed(2);
+      totalBalanced += deferredRevenue;
+      const defMemo = csvCell('Prepaid tenant rent / credits liability');
+      const defName = csvCell('MarkIt Portfolio');
       qboRows.push(
-        `MJ-DEF,${today},"2200 Deferred Revenue (Prepaid Credits)",,${deferredRevenue.toFixed(2)},"Prepaid tenant rent / credits liability","MarkIt Portfolio"`,
+        `MJ-DEF,${today},${csvCell(coaLabel(COA_ACCOUNTS.cash))},${amt},,${defMemo},${defName}`,
+      );
+      qboRows.push(
+        `MJ-DEF,${today},${csvCell(coaLabel(COA_ACCOUNTS.deferredRev))},,${amt},${defMemo},${defName}`,
       );
     }
+
     const blob = new Blob([[header, ...qboRows].join('\n')], {
       type: 'text/csv;charset=utf-8;',
     });
@@ -345,7 +411,10 @@ export const AccountingLedger: React.FC<AccountingLedgerProps> = ({
     a.download = `markit-quickbooks-journal-${today}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    setToast(`⬇ Downloaded markit-quickbooks-journal-${today}.csv (QuickBooks import format)`);
+    const isFiltered = ledgerFilter !== 'ALL' || ledgerSearch.trim().length > 0;
+    setToast(
+      `⬇ Downloaded markit-quickbooks-journal-${today}.csv (${qboRows.length} balanced lines, Dr/Cr $${fmt(totalBalanced)}${isFiltered ? ', filtered view' : ''})`,
+    );
   };
 
   return (
@@ -756,6 +825,22 @@ export const AccountingLedger: React.FC<AccountingLedgerProps> = ({
                     </tr>
                   ))}
                 </tbody>
+                <tfoot>
+                  <tr className="bg-surface-subtle border-t-2 border-border font-bold text-xs">
+                    <td colSpan={4} className="py-2.5 px-3 text-primary">
+                      Totals ({journalRows.length} entries)
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono text-secondary">
+                      ${fmt(journalRows.reduce((sum, r) => sum + r.debit, 0))}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono text-success">
+                      ${fmt(journalRows.reduce((sum, r) => sum + r.credit, 0))}
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-[10px] text-secondary">
+                      Monthly
+                    </td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </div>
